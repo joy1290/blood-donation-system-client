@@ -171,7 +171,7 @@ export default function CreateRequestPage() {
 
       // Navigate to My Donation Requests page
       setTimeout(() => {
-        router.push("/dashboard/my-donation-requests");
+        router.push("/dashboard/my-requests");
       }, 1000);
     } catch (err) {
       console.error("Create request error:", err);
