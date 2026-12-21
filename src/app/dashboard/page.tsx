@@ -60,7 +60,6 @@ export default function DashboardPage() {
           localStorage.removeItem("user");
 
           if (mounted) {
-            setUser(null);
             router.replace("/login");
           }
           return;
@@ -84,7 +83,9 @@ export default function DashboardPage() {
           id: sessionUser.id || sessionUser._id || "",
           name: sessionUser.name || "",
           email: sessionUser.email || "",
-          role: sessionUser.role || "donor",
+          role: String(sessionUser.role || "donor")
+            .trim()
+            .toLowerCase(),
           bloodGroup: sessionUser.bloodGroup || "",
           district: sessionUser.district || "",
           upazila: sessionUser.upazila || "",
@@ -94,17 +95,18 @@ export default function DashboardPage() {
 
         if (mounted) {
           setUser(currentUser);
+
           localStorage.setItem(
             "user",
             JSON.stringify(currentUser)
           );
+
           setError("");
         }
       } catch (err) {
         console.error("Dashboard loading error:", err);
 
         if (mounted) {
-          setUser(null);
           setError(
             "Unable to verify your session. Please login again."
           );
@@ -177,7 +179,7 @@ export default function DashboardPage() {
 
         <button
           onClick={() => router.replace("/login")}
-          className="rounded-xl bg-rose-600 px-6 py-3 font-bold text-white hover:bg-rose-700"
+          className="rounded-xl bg-rose-600 px-6 py-3 font-bold text-white hover:bg-rose-700 transition-colors"
         >
           Back to Login
         </button>
@@ -199,7 +201,7 @@ export default function DashboardPage() {
         <button
           onClick={handleLogout}
           disabled={loggingOut}
-          className="flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+          className="flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 font-semibold text-white hover:bg-rose-700 disabled:opacity-60 transition-colors"
         >
           {loggingOut ? (
             <Loader2 size={18} className="animate-spin" />
@@ -216,7 +218,11 @@ export default function DashboardPage() {
         </h1>
 
         <p className="mt-2 text-slate-500">
-          Welcome to your BloodBridge Donor Dashboard.
+          {user.role === "volunteer"
+            ? "Welcome to your BloodBridge Volunteer Dashboard."
+            : user.role === "admin"
+            ? "Welcome to your BloodBridge Admin Dashboard."
+            : "Welcome to your BloodBridge Donor Dashboard."}
         </p>
 
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -277,30 +283,81 @@ export default function DashboardPage() {
         </div>
 
         <div className="mt-8 flex flex-wrap gap-4">
-          <Link
-            href="/dashboard/create-request"
-            className="rounded-xl bg-rose-600 px-6 py-3 font-bold text-white hover:bg-rose-700"
-          >
-            + Create Blood Request
-          </Link>
+          {/* Donor Menu */}
+          {user.role === "donor" && (
+            <>
+              <Link
+                href="/dashboard/create-request"
+                className="rounded-xl bg-rose-600 px-6 py-3 font-bold text-white hover:bg-rose-700 transition-colors"
+              >
+                + Create Blood Request
+              </Link>
 
-          <Link
-            href="/dashboard/my-donations"
-            className="rounded-xl bg-rose-600 px-5 py-3 font-bold text-white hover:bg-rose-700"
-          >
-            My Donations
-          </Link>
+              <Link
+                href="/dashboard/my-donations"
+                className="rounded-xl bg-rose-600 px-5 py-3 font-bold text-white hover:bg-rose-700 transition-colors"
+              >
+                My Donations
+              </Link>
+            </>
+          )}
 
-          <Link
-            href="/dashboard/volunteer"
-            className="rounded-xl bg-rose-600 px-5 py-3 font-bold text-white hover:bg-rose-700"
-          >
-            Volunteer Dashboard
-          </Link>
+          {/* Volunteer Menu */}
+          {user.role === "volunteer" && (
+            <>
+              <Link
+                href="/dashboard/volunteer"
+                className="rounded-xl bg-rose-600 px-6 py-3 font-bold text-white hover:bg-rose-700 transition-colors"
+              >
+                Volunteer Dashboard
+              </Link>
 
+              <Link
+                href="/requests"
+                className="rounded-xl bg-rose-600 px-6 py-3 font-bold text-white hover:bg-rose-700 transition-colors"
+              >
+                Manage Donation Requests
+              </Link>
+
+              <Link
+                href="/dashboard/create-request"
+                className="rounded-xl bg-rose-600 px-6 py-3 font-bold text-white hover:bg-rose-700 transition-colors"
+              >
+                Create Blood Request
+              </Link>
+
+              <Link
+                href="/dashboard/my-donations"
+                className="rounded-xl bg-rose-600 px-5 py-3 font-bold text-white hover:bg-rose-700 transition-colors"
+              >
+                My Donations
+              </Link>
+            </>
+          )}
+
+          {/* Admin Menu */}
+          {user.role === "admin" && (
+            <>
+              <Link
+                href="/dashboard/admin"
+                className="rounded-xl bg-rose-600 px-6 py-3 font-bold text-white hover:bg-rose-700 transition-colors"
+              >
+                Admin Dashboard
+              </Link>
+
+              <Link
+                href="/requests"
+                className="rounded-xl bg-rose-600 px-6 py-3 font-bold text-white hover:bg-rose-700 transition-colors"
+              >
+                Manage Requests
+              </Link>
+            </>
+          )}
+
+          {/* Common Menu */}
           <Link
             href="/dashboard/profile"
-            className="rounded-xl bg-rose-600 px-5 py-3 font-bold text-white hover:bg-rose-700"
+            className="rounded-xl bg-rose-600 px-5 py-3 font-bold text-white hover:bg-rose-700 transition-colors"
           >
             Edit Profile
           </Link>

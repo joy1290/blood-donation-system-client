@@ -60,6 +60,24 @@ export default function VolunteerDashboard() {
         return;
       }
 
+      // Fetch profile to verify role
+      const profileResponse = await fetch(
+        `${API_URL}/api/profile`,
+        {
+          method: "GET",
+          credentials: "include",
+        }
+      );
+
+      if (profileResponse.ok) {
+        const profileData = await profileResponse.json();
+        const role = profileData.role || sessionData.user.role;
+        if (role === "donor") {
+          router.replace("/dashboard");
+          return;
+        }
+      }
+
       // Fetch requests using Better Auth session
       const response = await fetch(
         `${API_URL}/api/volunteer/requests`,
