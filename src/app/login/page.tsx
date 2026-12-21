@@ -13,8 +13,7 @@ import {
   Loader2,
 } from "lucide-react";
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export default function LoginPage() {
   const router = useRouter();
@@ -45,8 +44,14 @@ export default function LoginPage() {
       return;
     }
 
+    if (!API_URL) {
+      setError("API URL is not configured. Please contact support.");
+      setLoading(false);
+      return;
+    }
+
     try {
-      // Better Auth Login
+      // Step 1: Sign in using Better Auth
       const loginResponse = await fetch(
         `${API_URL}/api/auth/sign-in/email`,
         {
@@ -55,6 +60,7 @@ export default function LoginPage() {
             "Content-Type": "application/json",
           },
           credentials: "include",
+          cache: "no-store",
           body: JSON.stringify({
             email,
             password,
@@ -62,52 +68,68 @@ export default function LoginPage() {
         }
       );
 
-      const loginData = await loginResponse.json();
+      let loginData: any = {};
+
+      try {
+        loginData = await loginResponse.json();
+      } catch {
+        loginData = {};
+      }
 
       if (!loginResponse.ok) {
         setError(
-          loginData.message ||
-            loginData.error ||
+          loginData?.message ||
+            loginData?.error?.message ||
+            loginData?.error ||
             "Invalid email or password."
         );
         return;
       }
 
-      // Verify Better Auth Session
+      // Step 2: Verify the actual server-side session
       const sessionResponse = await fetch(
         `${API_URL}/api/auth/get-session`,
         {
           method: "GET",
           credentials: "include",
+          cache: "no-store",
         }
       );
 
-      const sessionData = await sessionResponse.json();
-
-      if (!sessionResponse.ok || !sessionData.user) {
+      if (!sessionResponse.ok) {
         setError(
-          "Login successful, but session could not be verified."
+          "Login succeeded, but session verification failed. Please try again."
         );
         return;
       }
 
-      // Save user information for existing dashboard UI
+      const sessionData = await sessionResponse.json();
+
+      // Never trust login response user data alone
+      if (!sessionData?.user || !sessionData?.session) {
+        setError(
+          "Login succeeded, but your session could not be established. Please try again."
+        );
+        return;
+      }
+
+      // Step 3: Store verified user data for dashboard display
       localStorage.setItem(
         "user",
         JSON.stringify(sessionData.user)
       );
 
-      // Better Auth uses session cookies, not old JWT
+      // Better Auth uses cookies, not the legacy JWT token
       localStorage.removeItem("access-token");
 
-      // Redirect to dashboard
+      // Step 4: Redirect only after verified session
       router.replace("/dashboard");
       router.refresh();
     } catch (err) {
       console.error("Login error:", err);
 
       setError(
-        "Server connection failed. Please try again."
+        "Unable to connect to the server. Please check your connection and try again."
       );
     } finally {
       setLoading(false);
@@ -248,7 +270,10 @@ export default function LoginPage() {
 
             {/* Error Message */}
             {error && (
-              <div className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700">
+              <div
+                role="alert"
+                className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700"
+              >
                 {error}
               </div>
             )}

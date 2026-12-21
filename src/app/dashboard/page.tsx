@@ -12,8 +12,7 @@ import {
   Loader2,
 } from "lucide-react";
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 type UserData = {
   id: string;
@@ -39,81 +38,75 @@ export default function DashboardPage() {
     let mounted = true;
 
     async function loadUser() {
+      if (!API_URL) {
+        if (mounted) {
+          setError("API URL is not configured.");
+          setLoading(false);
+        }
+        return;
+      }
+
       try {
-        // Step 1: Verify Better Auth session
-        const sessionResponse = await fetch(
-          `${API_URL}/api/auth/get-session`,
+        const response = await fetch(
+          `${API_URL}/api/users/me`,
           {
             method: "GET",
             credentials: "include",
+            cache: "no-store",
           }
         );
 
-        if (!sessionResponse.ok) {
-          router.replace("/login");
-          return;
-        }
+        if (response.status === 401 || response.status === 403) {
+          localStorage.removeItem("user");
 
-        const sessionData = await sessionResponse.json();
-
-        if (!sessionData?.user) {
-          router.replace("/login");
-          return;
-        }
-
-        // Step 2: Fetch complete legacy profile from MongoDB
-        const profileResponse = await fetch(
-          `${API_URL}/api/profile`,
-          {
-            method: "GET",
-            credentials: "include",
-            headers: {
-              "Content-Type": "application/json",
-            },
+          if (mounted) {
+            setUser(null);
+            router.replace("/login");
           }
-        );
+          return;
+        }
 
-        if (!profileResponse.ok) {
+        if (!response.ok) {
           throw new Error(
-            `Profile API failed: ${profileResponse.status}`
+            `Profile API failed: ${response.status}`
           );
         }
 
-        const profileData = await profileResponse.json();
+        const data = await response.json();
 
-        // Supports raw profile object or wrapped API response
-        const profile =
-          profileData.user ||
-          profileData.profile ||
-          profileData;
+        if (!data?.success || !data?.user) {
+          throw new Error("Invalid profile response.");
+        }
+
+        const sessionUser = data.user;
 
         const currentUser: UserData = {
-          id: profile._id || sessionData.user.id,
-          name: profile.name || sessionData.user.name || "",
-          email: profile.email || sessionData.user.email || "",
-          role: profile.role || "donor",
-          bloodGroup: profile.bloodGroup || "",
-          district: profile.district || "",
-          upazila: profile.upazila || "",
-          avatar: profile.avatar || "",
-          status: profile.status || "",
+          id: sessionUser.id || sessionUser._id || "",
+          name: sessionUser.name || "",
+          email: sessionUser.email || "",
+          role: sessionUser.role || "donor",
+          bloodGroup: sessionUser.bloodGroup || "",
+          district: sessionUser.district || "",
+          upazila: sessionUser.upazila || "",
+          avatar: sessionUser.avatar || "",
+          status: sessionUser.status || "active",
         };
 
         if (mounted) {
           setUser(currentUser);
-
-          // Save complete profile for existing UI components
           localStorage.setItem(
             "user",
             JSON.stringify(currentUser)
           );
+          setError("");
         }
-      } catch (error) {
-        console.error("Dashboard loading error:", error);
+      } catch (err) {
+        console.error("Dashboard loading error:", err);
 
         if (mounted) {
+          setUser(null);
           setError(
-            "Unable to load your profile. Please refresh or login again."
+            "Unable to verify your session. Please login again."
           );
         }
       } finally {
@@ -131,22 +124,35 @@ export default function DashboardPage() {
   }, [router]);
 
   async function handleLogout() {
+    if (!API_URL) {
+      setError("API URL is not configured.");
+      return;
+    }
+
     setLoggingOut(true);
 
     try {
-      await fetch(`${API_URL}/api/auth/sign-out`, {
-        method: "POST",
-        credentials: "include",
-      });
-    } catch (error) {
-      console.error("Logout error:", error);
-    } finally {
-      localStorage.removeItem("access-token");
+      const response = await fetch(
+        `${API_URL}/api/auth/sign-out`,
+        {
+          method: "POST",
+          credentials: "include",
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Logout failed: ${response.status}`);
+      }
+
       localStorage.removeItem("user");
+      localStorage.removeItem("access-token");
 
       router.replace("/login");
       router.refresh();
-
+    } catch (err) {
+      console.error("Logout error:", err);
+      setError("Logout failed. Please try again.");
+    } finally {
       setLoggingOut(false);
     }
   }
@@ -195,7 +201,11 @@ export default function DashboardPage() {
           disabled={loggingOut}
           className="flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
         >
-          <LogOut size={18} />
+          {loggingOut ? (
+            <Loader2 size={18} className="animate-spin" />
+          ) : (
+            <LogOut size={18} />
+          )}
           {loggingOut ? "Logging out..." : "Logout"}
         </button>
       </nav>
@@ -210,7 +220,6 @@ export default function DashboardPage() {
         </p>
 
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {/* Profile */}
           <div className="rounded-2xl bg-white p-6 shadow-sm">
             <User className="text-rose-600" size={30} />
 
@@ -235,7 +244,6 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          {/* Blood Group */}
           <div className="rounded-2xl bg-white p-6 shadow-sm">
             <Droplet className="text-rose-600" size={30} />
 
@@ -248,7 +256,6 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          {/* Donation Requests */}
           <div className="rounded-2xl bg-white p-6 shadow-sm">
             <Heart className="text-rose-600" size={30} />
 
@@ -269,7 +276,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Dashboard Links */}
         <div className="mt-8 flex flex-wrap gap-4">
           <Link
             href="/dashboard/create-request"
