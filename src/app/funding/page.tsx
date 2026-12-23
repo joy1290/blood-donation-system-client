@@ -54,37 +54,29 @@ export default function FundingPage() {
   const [loading, setLoading] = useState(true);
   const [paymentLoading, setPaymentLoading] = useState(false);
 
+  const [historyAllowed, setHistoryAllowed] = useState(true);
   const [error, setError] = useState("");
   const [historyMessage, setHistoryMessage] = useState("");
 
   const [paymentStatus, setPaymentStatus] =
     useState<PaymentStatus>(null);
 
-  // Protect private funding page
+  // Protect Funding page
   useEffect(() => {
     if (!isPending && !session) {
       router.replace("/login");
     }
   }, [isPending, session, router]);
 
-  // Fill donor name from authenticated session
+  // Set authenticated user's name
   useEffect(() => {
-    if (session?.user?.name && !name) {
+    if (session?.user?.name) {
       setName(session.user.name);
     }
-  }, [session, name]);
+  }, [session]);
 
-  // Load verified funding history
+  // Read payment status from URL
   useEffect(() => {
-    if (isPending) return;
-
-    if (!session) {
-      setLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-
     const params = new URLSearchParams(window.location.search);
     const status = params.get("status");
 
@@ -95,6 +87,19 @@ export default function FundingPage() {
     ) {
       setPaymentStatus(status);
     }
+  }, []);
+
+  // Load Funding History
+  // Backend permits only Admin and Volunteer
+  useEffect(() => {
+    if (isPending) return;
+
+    if (!session) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
 
     const loadFundingHistory = async () => {
       setLoading(true);
@@ -113,11 +118,25 @@ export default function FundingPage() {
 
         if (cancelled) return;
 
+        // Donor or unauthorized user
+        if (response.status === 403) {
+          setHistoryAllowed(false);
+          setFundings([]);
+          setHistoryMessage("");
+          return;
+        }
+
+        if (response.status === 401) {
+          router.replace("/login");
+          return;
+        }
+
         if (
           response.ok &&
           data.success &&
           Array.isArray(data.fundings)
         ) {
+          setHistoryAllowed(true);
           setFundings(data.fundings);
         } else {
           setFundings([]);
@@ -141,7 +160,7 @@ export default function FundingPage() {
     return () => {
       cancelled = true;
     };
-  }, [isPending, session]);
+  }, [isPending, session, router]);
 
   // Start SSLCommerz payment
   const handlePayment = async (
@@ -156,14 +175,8 @@ export default function FundingPage() {
       return;
     }
 
-    const cleanName = name.trim();
     const cleanPhone = phone.trim();
     const fundAmount = Number(amount);
-
-    if (cleanName.length < 2 || cleanName.length > 100) {
-      setError("Name must be between 2 and 100 characters.");
-      return;
-    }
 
     if (
       !Number.isSafeInteger(fundAmount) ||
@@ -192,7 +205,6 @@ export default function FundingPage() {
           Accept: "application/json",
         },
         body: JSON.stringify({
-          name: cleanName,
           amount: fundAmount,
           phone: cleanPhone,
         }),
@@ -224,7 +236,7 @@ export default function FundingPage() {
     }
   };
 
-  // Dismiss payment status banner
+  // Dismiss payment status
   const dismissPaymentStatus = () => {
     setPaymentStatus(null);
 
@@ -234,7 +246,7 @@ export default function FundingPage() {
     window.history.replaceState({}, "", url.toString());
   };
 
-  // Authentication loading and redirect UI
+  // Authentication loading and redirect
   if (isPending || !session) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-gray-50">
@@ -285,9 +297,9 @@ export default function FundingPage() {
 
               <p className="mt-1 text-sm">
                 {paymentStatus === "success"
-                  ? "Thank you! The server will verify your payment and update your funding history."
+                  ? "Thank you! Your payment will be verified by the server before being added to successful funding records."
                   : paymentStatus === "failed"
-                  ? "Payment was not confirmed. Please check your history or try again."
+                  ? "Payment was not confirmed. Please try again if needed."
                   : "You cancelled the payment. No successful funding has been confirmed."}
               </p>
             </div>
@@ -305,37 +317,38 @@ export default function FundingPage() {
 
         {/* Funding Form and Information */}
         <div className="grid gap-6 lg:grid-cols-2">
+          {/* Funding Form */}
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 className="text-xl font-semibold text-gray-900">
               Give Fund
             </h2>
 
             <p className="mt-2 text-sm text-gray-500">
-              Enter your details and continue to SSLCommerz.
+              Enter your funding amount and phone number to
+              continue to SSLCommerz.
             </p>
 
             <form onSubmit={handlePayment} className="mt-6 space-y-5">
-              {/* Donor Name */}
+              {/* Account Name */}
               <div>
                 <label
                   htmlFor="name"
                   className="mb-2 block text-sm font-medium text-gray-700"
                 >
-                  Your Name
+                  Account Name
                 </label>
 
                 <input
                   id="name"
                   type="text"
-                  required
-                  minLength={2}
-                  maxLength={100}
-                  autoComplete="name"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Enter your name"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100"
+                  readOnly
+                  className="w-full cursor-not-allowed rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 text-gray-600 outline-none"
                 />
+
+                <p className="mt-1 text-xs text-gray-400">
+                  Your account name will be used for the funding record.
+                </p>
               </div>
 
               {/* Amount */}
@@ -438,79 +451,88 @@ export default function FundingPage() {
           </section>
         </div>
 
-        {/* Funding History */}
-        <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-          <div className="border-b border-gray-200 p-5">
-            <h2 className="text-xl font-semibold text-gray-900">
-              Successful Funding History
-            </h2>
+        {/* Funding History - Admin and Volunteer only */}
+        {historyAllowed && (
+          <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+            <div className="border-b border-gray-200 p-5">
+              <h2 className="text-xl font-semibold text-gray-900">
+                Successful Funding History
+              </h2>
 
-            <p className="mt-1 text-sm text-gray-500">
-              Verified successful funding records.
-            </p>
-          </div>
-
-          {loading ? (
-            <p className="p-8 text-center text-gray-500">
-              Loading funding history...
-            </p>
-          ) : historyMessage ? (
-            <p className="p-8 text-center text-gray-500">
-              {historyMessage}
-            </p>
-          ) : fundings.length === 0 ? (
-            <p className="p-8 text-center text-gray-500">
-              No successful funding records found.
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-gray-50 text-gray-600">
-                  <tr>
-                    <th className="px-5 py-4 font-semibold">
-                      Funder Name
-                    </th>
-                    <th className="px-5 py-4 font-semibold">
-                      Amount
-                    </th>
-                    <th className="px-5 py-4 font-semibold">
-                      Funding Date
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-gray-100">
-                  {fundings.map((funding) => (
-                    <tr
-                      key={funding._id}
-                      className="transition hover:bg-gray-50"
-                    >
-                      <td className="px-5 py-4 font-medium text-gray-800">
-                        {funding.userName || "BloodBridge Supporter"}
-                      </td>
-
-                      <td className="px-5 py-4 font-semibold text-green-700">
-                        ৳
-                        {Number(funding.amount).toLocaleString("en-BD")}
-                      </td>
-
-                      <td className="px-5 py-4 text-gray-600">
-                        {funding.paymentDate &&
-                        !Number.isNaN(
-                          new Date(funding.paymentDate).getTime()
-                        )
-                          ? new Date(funding.paymentDate).toLocaleDateString(
-                              "en-BD"
-                            )
-                          : "N/A"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <p className="mt-1 text-sm text-gray-500">
+                Verified successful funding records.
+              </p>
             </div>
-          )}
-        </section>
+
+            {loading ? (
+              <p className="p-8 text-center text-gray-500">
+                Loading funding history...
+              </p>
+            ) : historyMessage ? (
+              <p className="p-8 text-center text-gray-500">
+                {historyMessage}
+              </p>
+            ) : fundings.length === 0 ? (
+              <p className="p-8 text-center text-gray-500">
+                No successful funding records found.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-gray-50 text-gray-600">
+                    <tr>
+                      <th className="px-5 py-4 font-semibold">
+                        Funder Name
+                      </th>
+
+                      <th className="px-5 py-4 font-semibold">
+                        Amount
+                      </th>
+
+                      <th className="px-5 py-4 font-semibold">
+                        Funding Date
+                      </th>
+                    </tr>
+                  </thead>
+
+                  <tbody className="divide-y divide-gray-100">
+                    {fundings.map((funding) => (
+                      <tr
+                        key={funding._id}
+                        className="transition hover:bg-gray-50"
+                      >
+                        <td className="px-5 py-4 font-medium text-gray-800">
+                          {funding.userName ||
+                            "BloodBridge Supporter"}
+                        </td>
+
+                        <td className="px-5 py-4 font-semibold text-green-700">
+                          ৳
+                          {Number(funding.amount).toLocaleString(
+                            "en-BD"
+                          )}
+                        </td>
+
+                        <td className="px-5 py-4 text-gray-600">
+                          {funding.paymentDate &&
+                          !Number.isNaN(
+                            new Date(
+                              funding.paymentDate
+                            ).getTime()
+                          )
+                            ? new Date(
+                                funding.paymentDate
+                              ).toLocaleDateString("en-BD")
+                            : "N/A"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </main>
   );
