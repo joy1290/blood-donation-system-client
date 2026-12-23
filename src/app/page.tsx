@@ -1,4 +1,5 @@
-
+"use client";
+import { authClient } from "@/lib/auth-client";
 import Link from "next/link";
 import {
   Heart,
@@ -62,56 +63,98 @@ const requests = [
 ];
 
 export default function Home() {
+  const { data: session, isPending } = authClient.useSession();
+
   return (
     <main className="min-h-screen bg-white text-slate-900">
       {/* Navbar */}
-      <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-600 text-white">
-              <Heart fill="currentColor" size={22} />
-            </div>
-            <span className="text-xl font-extrabold tracking-tight">
-              Blood<span className="text-rose-600">Bridge</span>
-            </span>
+<header className="sticky top-0 z-50 border-b border-slate-100 bg-white/95 backdrop-blur">
+  <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
+    {/* Logo */}
+    <Link href="/" className="flex items-center gap-2">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-600 text-white">
+        <Heart fill="currentColor" size={22} />
+      </div>
+
+      <span className="text-xl font-extrabold tracking-tight">
+        Blood<span className="text-rose-600">Bridge</span>
+      </span>
+    </Link>
+
+    {/* Navigation */}
+    <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
+      <Link href="/" className="text-rose-600">
+        Home
+      </Link>
+
+      <Link
+        href="/donation-requests"
+        className="transition hover:text-rose-600"
+      >
+        Blood Requests
+      </Link>
+
+      <Link
+        href="/search"
+        className="transition hover:text-rose-600"
+      >
+        Find Donors
+      </Link>
+
+      {!isPending && session && (
+        <Link
+          href="/funding"
+          className="transition hover:text-rose-600"
+        >
+          Funding
+        </Link>
+      )}
+    </nav>
+
+    {/* Authentication Buttons */}
+    <div className="hidden items-center gap-3 sm:flex">
+      {!isPending && !session && (
+        <>
+          <Link
+            href="/login"
+            className="rounded-lg px-4 py-2.5 text-sm font-semibold transition hover:bg-slate-100"
+          >
+            Login
           </Link>
 
-          <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
-            <Link href="/" className="text-rose-600">Home</Link>
-            <Link href="/donation-requests" className="hover:text-rose-600">
-              Blood Requests
-            </Link>
-            <Link href="/search" className="hover:text-rose-600">
-              Find Donors
-            </Link>
-            <Link href="/funding" className="hover:text-rose-600">
-              Funding
-            </Link>
-            <Link href="/requests">
-  Find Blood Requests
-</Link>
-          </nav>
+          <Link
+            href="/register"
+            className="rounded-lg bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700"
+          >
+            Join as Donor
+          </Link>
+        </>
+      )}
 
-          <div className="hidden items-center gap-3 sm:flex">
-            <Link
-              href="/login"
-              className="rounded-lg px-4 py-2.5 text-sm font-semibold hover:bg-slate-100"
-            >
-              Login
-            </Link>
-            <Link
-              href="/register"
-              className="rounded-lg bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700"
-            >
-              Join as Donor
-            </Link>
-          </div>
+      {!isPending && session && (
+        <Link
+          href="/dashboard"
+          className="rounded-lg bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700"
+        >
+          Dashboard
+        </Link>
+      )}
 
-          <button className="rounded-lg p-2 sm:hidden" aria-label="Open menu">
-            <Menu size={24} />
-          </button>
-        </div>
-      </header>
+      {isPending && (
+        <div className="h-10 w-24 animate-pulse rounded-lg bg-slate-100" />
+      )}
+    </div>
+
+    {/* Mobile Menu Button */}
+    <button
+      className="rounded-lg p-2 sm:hidden"
+      aria-label="Open menu"
+      type="button"
+    >
+      <Menu size={24} />
+    </button>
+  </div>
+</header>
 
       {/* Hero */}
       <section className="relative overflow-hidden bg-rose-50">

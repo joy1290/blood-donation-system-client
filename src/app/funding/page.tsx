@@ -1,6 +1,10 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 
 type Funding = {
   _id: string;
@@ -38,18 +42,49 @@ async function readJsonResponse(
 }
 
 export default function FundingPage() {
+  const router = useRouter();
+
+  const { data: session, isPending } = authClient.useSession();
+
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [phone, setPhone] = useState("");
+
   const [fundings, setFundings] = useState<Funding[]>([]);
   const [loading, setLoading] = useState(true);
   const [paymentLoading, setPaymentLoading] = useState(false);
+
   const [error, setError] = useState("");
   const [historyMessage, setHistoryMessage] = useState("");
+
   const [paymentStatus, setPaymentStatus] =
     useState<PaymentStatus>(null);
 
+  // Protect private funding page
   useEffect(() => {
+    if (!isPending && !session) {
+      router.replace("/login");
+    }
+  }, [isPending, session, router]);
+
+  // Fill donor name from authenticated session
+  useEffect(() => {
+    if (session?.user?.name && !name) {
+      setName(session.user.name);
+    }
+  }, [session, name]);
+
+  // Load verified funding history
+  useEffect(() => {
+    if (isPending) return;
+
+    if (!session) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+
     const params = new URLSearchParams(window.location.search);
     const status = params.get("status");
 
@@ -62,19 +97,21 @@ export default function FundingPage() {
     }
 
     const loadFundingHistory = async () => {
+      setLoading(true);
+      setHistoryMessage("");
+
       try {
-        const response = await fetch(
-          `${API_URL}/api/funding`,
-          {
-            method: "GET",
-            credentials: "include",
-            headers: {
-              Accept: "application/json",
-            },
-          }
-        );
+        const response = await fetch(`${API_URL}/api/funding`, {
+          method: "GET",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+          },
+        });
 
         const data = await readJsonResponse(response);
+
+        if (cancelled) return;
 
         if (
           response.ok &&
@@ -82,48 +119,49 @@ export default function FundingPage() {
           Array.isArray(data.fundings)
         ) {
           setFundings(data.fundings);
-        } else if (
-          response.status === 401 ||
-          response.status === 403
-        ) {
-          setHistoryMessage(
-            "Sign in to view your private funding history. You can still make a guest donation above."
-          );
         } else {
+          setFundings([]);
           setHistoryMessage(
-            data.message ||
-              "Funding history is temporarily unavailable."
+            data.message || "Funding history is unavailable."
           );
         }
       } catch {
-        setHistoryMessage(
-          "Unable to connect to the server."
-        );
+        if (!cancelled) {
+          setHistoryMessage("Unable to connect to the server.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     void loadFundingHistory();
-  }, []);
 
+    return () => {
+      cancelled = true;
+    };
+  }, [isPending, session]);
+
+  // Start SSLCommerz payment
   const handlePayment = async (
-    e: React.FormEvent<HTMLFormElement>
+    e: FormEvent<HTMLFormElement>
   ) => {
     e.preventDefault();
+
     setError("");
+
+    if (!session) {
+      router.replace("/login");
+      return;
+    }
 
     const cleanName = name.trim();
     const cleanPhone = phone.trim();
     const fundAmount = Number(amount);
 
-    if (
-      cleanName.length < 2 ||
-      cleanName.length > 100
-    ) {
-      setError(
-        "Please enter a name between 2 and 100 characters."
-      );
+    if (cleanName.length < 2 || cleanName.length > 100) {
+      setError("Name must be between 2 and 100 characters.");
       return;
     }
 
@@ -139,51 +177,39 @@ export default function FundingPage() {
     }
 
     if (!/^01[3-9]\d{8}$/.test(cleanPhone)) {
-      setError(
-        "Enter a valid Bangladeshi phone number (01XXXXXXXXX)."
-      );
+      setError("Enter a valid Bangladeshi phone number.");
       return;
     }
 
     try {
       setPaymentLoading(true);
 
-      const response = await fetch(
-        `${API_URL}/api/funding/init`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({
-            name: cleanName,
-            amount: fundAmount,
-            phone: cleanPhone,
-          }),
-        }
-      );
+      const response = await fetch(`${API_URL}/api/funding/init`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          name: cleanName,
+          amount: fundAmount,
+          phone: cleanPhone,
+        }),
+      });
 
       const data = await readJsonResponse(response);
 
-      if (
-        !response.ok ||
-        !data.success ||
-        !data.gatewayUrl
-      ) {
+      if (!response.ok || !data.success || !data.gatewayUrl) {
         throw new Error(
-          data.message ||
-            "Payment initialization failed."
+          data.message || "Payment initialization failed."
         );
       }
 
       const gatewayUrl = new URL(data.gatewayUrl);
 
       if (gatewayUrl.protocol !== "https:") {
-        throw new Error(
-          "The payment gateway returned an invalid URL."
-        );
+        throw new Error("Invalid payment gateway URL.");
       }
 
       window.location.assign(gatewayUrl.toString());
@@ -198,34 +224,45 @@ export default function FundingPage() {
     }
   };
 
+  // Dismiss payment status banner
   const dismissPaymentStatus = () => {
     setPaymentStatus(null);
 
     const url = new URL(window.location.href);
-
     url.searchParams.delete("status");
 
-    window.history.replaceState(
-      {},
-      "",
-      url.toString()
-    );
+    window.history.replaceState({}, "", url.toString());
   };
+
+  // Authentication loading and redirect UI
+  if (isPending || !session) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-gray-50">
+        <p className="text-gray-600">
+          {isPending
+            ? "Checking authentication..."
+            : "Redirecting to login..."}
+        </p>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-8 md:px-8">
       <div className="mx-auto max-w-7xl space-y-8">
+        {/* Page Header */}
         <header>
           <h1 className="text-3xl font-bold text-gray-900">
             BloodBridge Funding
           </h1>
 
           <p className="mt-2 text-gray-600">
-            Support BloodBridge and help connect blood
-            donors with people in need.
+            Support BloodBridge and help connect blood donors
+            with people in need.
           </p>
         </header>
 
+        {/* Payment Status */}
         {paymentStatus && (
           <div
             role="status"
@@ -248,9 +285,9 @@ export default function FundingPage() {
 
               <p className="mt-1 text-sm">
                 {paymentStatus === "success"
-                  ? "Thank you! Your payment status is being confirmed by the server."
+                  ? "Thank you! The server will verify your payment and update your funding history."
                   : paymentStatus === "failed"
-                  ? "Payment was not confirmed. Check your funding history or try again."
+                  ? "Payment was not confirmed. Please check your history or try again."
                   : "You cancelled the payment. No successful funding has been confirmed."}
               </p>
             </div>
@@ -258,7 +295,7 @@ export default function FundingPage() {
             <button
               type="button"
               onClick={dismissPaymentStatus}
-              className="rounded-md px-2 py-1 text-sm font-medium hover:bg-black/5"
+              className="rounded-md px-2 py-1 text-sm hover:bg-black/5"
               aria-label="Dismiss notification"
             >
               ✕
@@ -266,6 +303,7 @@ export default function FundingPage() {
           </div>
         )}
 
+        {/* Funding Form and Information */}
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 className="text-xl font-semibold text-gray-900">
@@ -273,15 +311,11 @@ export default function FundingPage() {
             </h2>
 
             <p className="mt-2 text-sm text-gray-500">
-              Enter your name, amount, and phone number
-              to continue to SSLCommerz. You do not need
-              to sign in to make a contribution.
+              Enter your details and continue to SSLCommerz.
             </p>
 
-            <form
-              onSubmit={handlePayment}
-              className="mt-6 space-y-5"
-            >
+            <form onSubmit={handlePayment} className="mt-6 space-y-5">
+              {/* Donor Name */}
               <div>
                 <label
                   htmlFor="name"
@@ -298,14 +332,13 @@ export default function FundingPage() {
                   maxLength={100}
                   autoComplete="name"
                   value={name}
-                  onChange={(e) =>
-                    setName(e.target.value)
-                  }
+                  onChange={(e) => setName(e.target.value)}
                   placeholder="Enter your name"
                   className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100"
                 />
               </div>
 
+              {/* Amount */}
               <div>
                 <label
                   htmlFor="amount"
@@ -323,14 +356,13 @@ export default function FundingPage() {
                   required
                   inputMode="numeric"
                   value={amount}
-                  onChange={(e) =>
-                    setAmount(e.target.value)
-                  }
+                  onChange={(e) => setAmount(e.target.value)}
                   placeholder="Enter amount"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100"
                 />
               </div>
 
+              {/* Phone */}
               <div>
                 <label
                   htmlFor="phone"
@@ -348,15 +380,14 @@ export default function FundingPage() {
                   maxLength={11}
                   value={phone}
                   onChange={(e) =>
-                    setPhone(
-                      e.target.value.replace(/\s/g, "")
-                    )
+                    setPhone(e.target.value.replace(/\s/g, ""))
                   }
                   placeholder="01XXXXXXXXX"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100"
                 />
               </div>
 
+              {/* Error */}
               {error && (
                 <p
                   role="alert"
@@ -366,6 +397,7 @@ export default function FundingPage() {
                 </p>
               )}
 
+              {/* Submit */}
               <button
                 type="submit"
                 disabled={paymentLoading}
@@ -378,21 +410,20 @@ export default function FundingPage() {
             </form>
 
             <p className="mt-4 text-xs text-gray-400">
-              Use SSLCommerz sandbox credentials for
-              testing. Do not make real payments during
-              sandbox testing.
+              Use SSLCommerz sandbox credentials during testing.
+              Do not make real payments in sandbox mode.
             </p>
           </section>
 
+          {/* Funding Information */}
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 className="text-xl font-semibold text-gray-900">
               Funding Information
             </h2>
 
             <p className="mt-3 text-sm leading-7 text-gray-600">
-              Your contribution supports the BloodBridge
-              platform and its mission to make blood
-              donation connections easier.
+              Your contribution supports the BloodBridge platform
+              and its mission to make blood donation connections easier.
             </p>
 
             <div className="mt-6 rounded-xl border border-red-100 bg-red-50 p-5">
@@ -407,6 +438,7 @@ export default function FundingPage() {
           </section>
         </div>
 
+        {/* Funding History */}
         <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
           <div className="border-b border-gray-200 p-5">
             <h2 className="text-xl font-semibold text-gray-900">
@@ -415,7 +447,6 @@ export default function FundingPage() {
 
             <p className="mt-1 text-sm text-gray-500">
               Verified successful funding records.
-              This history is private to signed-in users.
             </p>
           </div>
 
@@ -439,11 +470,9 @@ export default function FundingPage() {
                     <th className="px-5 py-4 font-semibold">
                       Funder Name
                     </th>
-
                     <th className="px-5 py-4 font-semibold">
                       Amount
                     </th>
-
                     <th className="px-5 py-4 font-semibold">
                       Funding Date
                     </th>
@@ -457,27 +486,22 @@ export default function FundingPage() {
                       className="transition hover:bg-gray-50"
                     >
                       <td className="px-5 py-4 font-medium text-gray-800">
-                        {funding.userName ||
-                          "BloodBridge Supporter"}
+                        {funding.userName || "BloodBridge Supporter"}
                       </td>
 
                       <td className="px-5 py-4 font-semibold text-green-700">
                         ৳
-                        {Number(
-                          funding.amount
-                        ).toLocaleString("en-BD")}
+                        {Number(funding.amount).toLocaleString("en-BD")}
                       </td>
 
                       <td className="px-5 py-4 text-gray-600">
                         {funding.paymentDate &&
                         !Number.isNaN(
-                          new Date(
-                            funding.paymentDate
-                          ).getTime()
+                          new Date(funding.paymentDate).getTime()
                         )
-                          ? new Date(
-                              funding.paymentDate
-                            ).toLocaleDateString("en-BD")
+                          ? new Date(funding.paymentDate).toLocaleDateString(
+                              "en-BD"
+                            )
                           : "N/A"}
                       </td>
                     </tr>
