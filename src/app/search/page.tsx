@@ -24,13 +24,20 @@ type Donor = {
 
 type ApiResponse = {
   success: boolean;
-  total: number;
-  donors: Donor[];
+  total?: number;
+  donors?: Donor[];
   message?: string;
 };
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+type SearchFilters = {
+  bloodGroup: string;
+  district: string;
+  upazila: string;
+};
+
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL || ""
+).trim().replace(/\/+$/, "");
 
 const bloodGroups = [
   "A+",
@@ -48,59 +55,131 @@ export default function DonorSearchPage() {
   const [bloodGroup, setBloodGroup] = useState("");
   const [district, setDistrict] = useState("");
   const [upazila, setUpazila] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const fetchDonors = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const fetchDonors = useCallback(
+    async (filters: SearchFilters) => {
+      setLoading(true);
+      setError("");
 
-    try {
-      const params = new URLSearchParams();
+      try {
+        if (!API_URL) {
+          throw new Error(
+            "API URL missing. Set NEXT_PUBLIC_API_URL in environment variables."
+          );
+        }
 
-      if (bloodGroup) {
-        params.set("bloodGroup", bloodGroup);
-      }
+        const params = new URLSearchParams();
 
-      if (district.trim()) {
-        params.set("district", district.trim());
-      }
+        if (filters.bloodGroup) {
+          params.set("bloodGroup", filters.bloodGroup);
+        }
 
-      if (upazila.trim()) {
-        params.set("upazila", upazila.trim());
-      }
+        if (filters.district.trim()) {
+          params.set("district", filters.district.trim());
+        }
 
-      const response = await fetch(
-        `${API_URL}/api/donors?${params.toString()}`
-      );
+        if (filters.upazila.trim()) {
+          params.set("upazila", filters.upazila.trim());
+        }
 
-      const data: ApiResponse = await response.json();
+        const query = params.toString();
 
-      if (!response.ok || !data.success) {
-        throw new Error(
-          data.message || "Failed to search donors."
+        const url = `${API_URL}/api/donors${
+          query ? `?${query}` : ""
+        }`;
+
+        console.log("Donor API Request:", url);
+
+        const response = await fetch(url, {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+          },
+          cache: "no-store",
+        });
+
+        const contentType =
+          response.headers.get("content-type") || "";
+
+        const responseText = await response.text();
+
+        if (!contentType.includes("application/json")) {
+          console.error(
+            "Donor API returned non-JSON response:",
+            response.status,
+            responseText
+          );
+
+          throw new Error(
+            `API returned HTML or invalid response. HTTP ${response.status}. Check backend route and deployment.`
+          );
+        }
+
+        let data: ApiResponse;
+
+        try {
+          data = JSON.parse(responseText) as ApiResponse;
+        } catch {
+          throw new Error(
+            "Invalid JSON response received from server."
+          );
+        }
+
+        if (!response.ok) {
+          throw new Error(
+            data.message ||
+              `Donor API failed with HTTP ${response.status}`
+          );
+        }
+
+        if (data.success !== true) {
+          throw new Error(
+            data.message || "Failed to search donors."
+          );
+        }
+
+        if (!Array.isArray(data.donors)) {
+          throw new Error(
+            "Invalid donor list received from server."
+          );
+        }
+
+        setDonors(data.donors);
+      } catch (err) {
+        console.error("Donor Search Error:", err);
+
+        setDonors([]);
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Server connection failed."
         );
+      } finally {
+        setLoading(false);
       }
+    },
+    []
+  );
 
-      setDonors(Array.isArray(data.donors) ? data.donors : []);
-    } catch (err) {
-      console.error("Donor Search Error:", err);
-
-      setDonors([]);
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Server connection failed."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [bloodGroup, district, upazila]);
-
+  // Initial donor list load
   useEffect(() => {
-    fetchDonors();
+    fetchDonors({
+      bloodGroup: "",
+      district: "",
+      upazila: "",
+    });
   }, [fetchDonors]);
+
+  const handleSearch = () => {
+    fetchDonors({
+      bloodGroup,
+      district,
+      upazila,
+    });
+  };
 
   const inputClass =
     "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none transition focus:border-rose-500 focus:ring-4 focus:ring-rose-100";
@@ -179,17 +258,21 @@ export default function DonorSearchPage() {
           </div>
 
           <button
-            onClick={fetchDonors}
+            onClick={handleSearch}
             disabled={loading}
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-rose-600 py-3 font-bold text-white transition hover:bg-rose-700 disabled:opacity-60"
           >
             {loading ? (
-              <Loader2 size={18} className="animate-spin" />
+              <>
+                <Loader2 size={18} className="animate-spin" />
+                Searching...
+              </>
             ) : (
-              <Search size={18} />
+              <>
+                <Search size={18} />
+                Search Donors
+              </>
             )}
-
-            Search Donors
           </button>
         </div>
 
@@ -208,12 +291,16 @@ export default function DonorSearchPage() {
         )}
 
         {!loading && error && (
-          <div className="mt-8 rounded-xl bg-rose-100 p-4 text-center text-rose-700">
-            {error}
+          <div className="mt-8 rounded-xl bg-rose-100 p-5 text-center text-rose-700">
+            <p className="font-semibold">
+              Donor Search Failed
+            </p>
+
+            <p className="mt-2 text-sm">{error}</p>
 
             <button
-              onClick={fetchDonors}
-              className="ml-3 font-bold underline"
+              onClick={handleSearch}
+              className="mt-4 rounded-lg bg-rose-600 px-5 py-2 font-bold text-white hover:bg-rose-700"
             >
               Try Again
             </button>
