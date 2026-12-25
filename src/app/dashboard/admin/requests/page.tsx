@@ -11,6 +11,9 @@ import {
   CalendarDays,
   Hospital,
   Trash2,
+  Pencil,
+  X,
+  Save,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -27,8 +30,30 @@ interface DonationRequest {
   status: string;
 }
 
+interface EditForm {
+  recipientName: string;
+  bloodGroup: string;
+  district: string;
+  upazila: string;
+  hospital: string;
+  donationDate: string;
+  donationTime: string;
+  status: string;
+}
+
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+const initialForm: EditForm = {
+  recipientName: "",
+  bloodGroup: "A+",
+  district: "",
+  upazila: "",
+  hospital: "",
+  donationDate: "",
+  donationTime: "",
+  status: "pending",
+};
 
 export default function AdminRequestsPage() {
   const router = useRouter();
@@ -39,6 +64,10 @@ export default function AdminRequestsPage() {
   const [filter, setFilter] = useState("all");
   const [updatingId, setUpdatingId] = useState("");
   const [deletingId, setDeletingId] = useState("");
+  const [editingRequest, setEditingRequest] =
+    useState<DonationRequest | null>(null);
+  const [editForm, setEditForm] = useState<EditForm>(initialForm);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   // ================= FETCH ADMIN REQUESTS =================
 
@@ -47,7 +76,6 @@ export default function AdminRequestsPage() {
     setError("");
 
     try {
-      // Check Better Auth session
       const sessionResponse = await fetch(
         `${API_URL}/api/auth/get-session`,
         {
@@ -68,7 +96,6 @@ export default function AdminRequestsPage() {
         return;
       }
 
-      // Fetch requests using Better Auth session cookie
       const response = await fetch(
         `${API_URL}/api/admin/requests`,
         {
@@ -107,6 +134,79 @@ export default function AdminRequestsPage() {
   useEffect(() => {
     fetchRequests();
   }, [fetchRequests]);
+
+  // ================= OPEN EDIT MODAL =================
+
+  const openEditModal = (request: DonationRequest) => {
+    setEditingRequest(request);
+
+    setEditForm({
+      recipientName: request.recipientName || "",
+      bloodGroup: request.bloodGroup || "A+",
+      district: request.district || "",
+      upazila: request.upazila || "",
+      hospital: request.hospital || "",
+      donationDate: request.donationDate || "",
+      donationTime: request.donationTime || "",
+      status: request.status || "pending",
+    });
+  };
+
+  // ================= SAVE EDIT REQUEST =================
+
+  const saveEditRequest = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
+    e.preventDefault();
+
+    if (!editingRequest) return;
+
+    try {
+      setSavingEdit(true);
+
+      const response = await fetch(
+        `${API_URL}/api/admin/requests/${editingRequest._id}`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(editForm),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to update donation request"
+        );
+      }
+
+      setRequests((previous) =>
+        previous.map((request) =>
+          request._id === editingRequest._id
+            ? {
+                ...request,
+                ...editForm,
+              }
+            : request
+        )
+      );
+
+      setEditingRequest(null);
+      alert("Donation request updated successfully!");
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : "Failed to update request"
+      );
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   // ================= UPDATE REQUEST STATUS =================
 
@@ -234,10 +334,7 @@ export default function AdminRequestsPage() {
           </div>
 
           <div className="flex items-center gap-3 rounded-xl bg-white p-4 shadow-sm">
-            <Droplets
-              className="text-rose-600"
-              size={28}
-            />
+            <Droplets className="text-rose-600" size={28} />
 
             <div>
               <p className="text-sm text-gray-500">
@@ -357,32 +454,22 @@ export default function AdminRequestsPage() {
 
                 <div className="space-y-3 text-sm text-gray-600">
                   <p className="flex items-center gap-2">
-                    <Hospital
-                      size={18}
-                      className="text-rose-500"
-                    />
+                    <Hospital size={18} className="text-rose-500" />
                     {request.hospital}
                   </p>
 
                   <p className="flex items-center gap-2">
-                    <MapPin
-                      size={18}
-                      className="text-rose-500"
-                    />
+                    <MapPin size={18} className="text-rose-500" />
                     {request.upazila}, {request.district}
                   </p>
 
                   <p className="flex items-center gap-2">
-                    <CalendarDays
-                      size={18}
-                      className="text-rose-500"
-                    />
-                    {request.donationDate} at{" "}
-                    {request.donationTime}
+                    <CalendarDays size={18} className="text-rose-500" />
+                    {request.donationDate} at {request.donationTime}
                   </p>
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
+                <div className="mt-6 flex flex-wrap items-end justify-between gap-3 border-t border-gray-100 pt-4">
 
                   {/* STATUS */}
 
@@ -395,28 +482,14 @@ export default function AdminRequestsPage() {
                       value={request.status}
                       disabled={updatingId === request._id}
                       onChange={(e) =>
-                        updateStatus(
-                          request._id,
-                          e.target.value
-                        )
+                        updateStatus(request._id, e.target.value)
                       }
                       className="rounded-lg border border-gray-200 p-2 text-sm disabled:opacity-50"
                     >
-                      <option value="pending">
-                        Pending
-                      </option>
-
-                      <option value="inprogress">
-                        In Progress
-                      </option>
-
-                      <option value="completed">
-                        Completed
-                      </option>
-
-                      <option value="cancelled">
-                        Cancelled
-                      </option>
+                      <option value="pending">Pending</option>
+                      <option value="inprogress">In Progress</option>
+                      <option value="completed">Completed</option>
+                      <option value="cancelled">Cancelled</option>
                     </select>
 
                     {updatingId === request._id && (
@@ -426,31 +499,287 @@ export default function AdminRequestsPage() {
                     )}
                   </div>
 
-                  {/* DELETE */}
+                  {/* ACTION BUTTONS */}
 
-                  <button
-                    disabled={deletingId === request._id}
-                    onClick={() =>
-                      deleteRequest(request._id)
-                    }
-                    className="flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-100 disabled:opacity-50"
-                  >
-                    {deletingId === request._id ? (
-                      <Loader2
-                        size={16}
-                        className="animate-spin"
-                      />
-                    ) : (
-                      <Trash2 size={16} />
-                    )}
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => openEditModal(request)}
+                      className="flex items-center gap-2 rounded-lg bg-blue-50 px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-100"
+                    >
+                      <Pencil size={16} />
+                      Edit
+                    </button>
 
-                    {deletingId === request._id
-                      ? "Deleting..."
-                      : "Delete"}
-                  </button>
+                    <button
+                      disabled={deletingId === request._id}
+                      onClick={() => deleteRequest(request._id)}
+                      className="flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-100 disabled:opacity-50"
+                    >
+                      {deletingId === request._id ? (
+                        <Loader2 size={16} className="animate-spin" />
+                      ) : (
+                        <Trash2 size={16} />
+                      )}
+
+                      {deletingId === request._id
+                        ? "Deleting..."
+                        : "Delete"}
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* ================= EDIT MODAL ================= */}
+
+        {editingRequest && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+            <div className="my-auto w-full max-w-2xl rounded-2xl bg-white shadow-xl">
+
+              <div className="flex items-center justify-between border-b p-5">
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900">
+                    Edit Donation Request
+                  </h2>
+
+                  <p className="mt-1 text-sm text-gray-500">
+                    Update donation request information
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setEditingRequest(null)}
+                  disabled={savingEdit}
+                  className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                >
+                  <X size={22} />
+                </button>
+              </div>
+
+              <form
+                onSubmit={saveEditRequest}
+                className="space-y-4 p-5"
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+
+                  {/* RECIPIENT NAME */}
+
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">
+                      Recipient Name
+                    </label>
+
+                    <input
+                      type="text"
+                      required
+                      value={editForm.recipientName}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          recipientName: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-rose-500"
+                    />
+                  </div>
+
+                  {/* BLOOD GROUP */}
+
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">
+                      Blood Group
+                    </label>
+
+                    <select
+                      required
+                      value={editForm.bloodGroup}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          bloodGroup: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-rose-500"
+                    >
+                      {[
+                        "A+",
+                        "A-",
+                        "B+",
+                        "B-",
+                        "AB+",
+                        "AB-",
+                        "O+",
+                        "O-",
+                      ].map((group) => (
+                        <option key={group} value={group}>
+                          {group}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* DISTRICT */}
+
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">
+                      District
+                    </label>
+
+                    <input
+                      type="text"
+                      required
+                      value={editForm.district}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          district: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-rose-500"
+                    />
+                  </div>
+
+                  {/* UPAZILA */}
+
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">
+                      Upazila
+                    </label>
+
+                    <input
+                      type="text"
+                      required
+                      value={editForm.upazila}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          upazila: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-rose-500"
+                    />
+                  </div>
+
+                  {/* HOSPITAL */}
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-sm font-medium text-gray-700">
+                      Hospital
+                    </label>
+
+                    <input
+                      type="text"
+                      required
+                      value={editForm.hospital}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          hospital: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-rose-500"
+                    />
+                  </div>
+
+                  {/* DATE */}
+
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">
+                      Donation Date
+                    </label>
+
+                    <input
+                      type="date"
+                      required
+                      value={editForm.donationDate}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          donationDate: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-rose-500"
+                    />
+                  </div>
+
+                  {/* TIME */}
+
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">
+                      Donation Time
+                    </label>
+
+                    <input
+                      type="time"
+                      required
+                      value={editForm.donationTime}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          donationTime: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-rose-500"
+                    />
+                  </div>
+
+                  {/* STATUS */}
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-sm font-medium text-gray-700">
+                      Request Status
+                    </label>
+
+                    <select
+                      required
+                      value={editForm.status}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          status: e.target.value,
+                        })
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-rose-500"
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="inprogress">In Progress</option>
+                      <option value="completed">Completed</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* MODAL ACTIONS */}
+
+                <div className="flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:justify-end">
+                  <button
+                    type="button"
+                    disabled={savingEdit}
+                    onClick={() => setEditingRequest(null)}
+                    className="rounded-lg border border-gray-300 px-5 py-2.5 font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={savingEdit}
+                    className="flex items-center justify-center gap-2 rounded-lg bg-rose-600 px-5 py-2.5 font-medium text-white hover:bg-rose-700 disabled:opacity-50"
+                  >
+                    {savingEdit ? (
+                      <Loader2 size={18} className="animate-spin" />
+                    ) : (
+                      <Save size={18} />
+                    )}
+
+                    {savingEdit ? "Saving..." : "Save Changes"}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         )}
       </div>
