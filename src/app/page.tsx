@@ -1,6 +1,7 @@
 "use client";
 import { authClient } from "@/lib/auth-client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
   Heart,
   Search,
@@ -41,29 +42,66 @@ const features = [
   },
 ];
 
-const requests = [
-  {
-    group: "A+",
-    name: "Patient at Dhaka Medical",
-    location: "Dhaka, Dhanmondi",
-    date: "Dec 20, 2026",
-  },
-  {
-    group: "O-",
-    name: "Patient at National Hospital",
-    location: "Chattogram, Pahartali",
-    date: "Dec 21, 2026",
-  },
-  {
-    group: "B+",
-    name: "Patient at City Hospital",
-    location: "Gazipur, Tongi",
-    date: "Dec 22, 2026",
-  },
-];
+type BloodRequest = {
+  _id: string;
+  recipientName: string;
+  bloodGroup: string;
+  district: string;
+  upazila: string;
+  hospital: string;
+  donationDate: string;
+  donationTime: string;
+  status: string;
+};
+
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export default function Home() {
   const { data: session, isPending } = authClient.useSession();
+
+  const [requests, setRequests] = useState<BloodRequest[]>([]);
+const [requestsLoading, setRequestsLoading] = useState(true);
+const [requestsError, setRequestsError] = useState("");
+
+useEffect(() => {
+  let cancelled = false;
+
+  async function fetchRecentRequests() {
+    try {
+      const response = await fetch(`${API_URL}/api/requests`);
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to load recent blood requests"
+        );
+      }
+
+      if (!cancelled) {
+        const requestList = Array.isArray(data) ? data : [];
+
+        setRequests(requestList.slice(0, 3));
+      }
+    } catch (error) {
+      console.error("Recent Requests Error:", error);
+
+      if (!cancelled) {
+        setRequestsError("Unable to load recent blood requests.");
+      }
+    } finally {
+      if (!cancelled) {
+        setRequestsLoading(false);
+      }
+    }
+  }
+
+  fetchRecentRequests();
+
+  return () => {
+    cancelled = true;
+  };
+}, []);
 
   return (
     <main className="min-h-screen bg-white text-slate-900">
@@ -313,59 +351,105 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Recent Requests */}
-      <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-5">
-          <div>
-            <span className="text-sm font-bold uppercase tracking-widest text-rose-600">
-              Help Someone Today
+      
+{/* Recent Requests */}
+<section className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
+  <div className="flex flex-wrap items-end justify-between gap-5">
+    <div>
+      <span className="text-sm font-bold uppercase tracking-widest text-rose-600">
+        Help Someone Today
+      </span>
+
+      <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">
+        Recent Blood Requests
+      </h2>
+
+      <p className="mt-3 text-slate-500">
+        People in need of blood are waiting for your support.
+      </p>
+    </div>
+
+    <Link
+      href="/donation-requests"
+      className="inline-flex items-center gap-2 font-semibold text-rose-600 hover:text-rose-700"
+    >
+      View All Requests <ArrowRight size={18} />
+    </Link>
+  </div>
+
+  {requestsLoading && (
+    <div className="mt-10 flex justify-center">
+      <Clock className="animate-spin text-rose-600" size={30} />
+    </div>
+  )}
+
+  {!requestsLoading && requestsError && (
+    <div className="mt-10 rounded-xl bg-rose-50 p-5 text-center text-rose-700">
+      {requestsError}
+    </div>
+  )}
+
+  {!requestsLoading && !requestsError && requests.length === 0 && (
+    <div className="mt-10 rounded-2xl bg-slate-50 p-8 text-center">
+      <Heart className="mx-auto text-rose-500" size={35} />
+
+      <h3 className="mt-4 font-bold text-slate-800">
+        No Recent Blood Requests
+      </h3>
+
+      <p className="mt-2 text-sm text-slate-500">
+        New blood requests will appear here.
+      </p>
+    </div>
+  )}
+
+  {!requestsLoading && !requestsError && requests.length > 0 && (
+    <div className="mt-10 grid gap-5 md:grid-cols-3">
+      {requests.map((request) => (
+        <div
+          key={request._id}
+          className="rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-rose-200 hover:shadow-lg"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-rose-50 text-xl font-extrabold text-rose-600">
+              {request.bloodGroup}
+            </div>
+
+            <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold capitalize text-amber-700">
+              {request.status}
             </span>
-            <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">
-              Recent Blood Requests
-            </h2>
-            <p className="mt-3 text-slate-500">
-              People in need of blood are waiting for your support.
-            </p>
           </div>
+
+          <h3 className="mt-5 font-bold text-slate-800">
+            {request.recipientName}
+          </h3>
+
+          <p className="mt-2 text-sm text-slate-500">
+            {request.hospital}
+          </p>
+
+          <p className="mt-3 flex items-center gap-2 text-sm text-slate-500">
+            <MapPin size={16} />
+            {request.upazila}, {request.district}
+          </p>
+
+          <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
+            <Clock size={16} />
+            {request.donationDate} at {request.donationTime}
+          </p>
+
           <Link
             href="/donation-requests"
-            className="inline-flex items-center gap-2 font-semibold text-rose-600 hover:text-rose-700"
+            className="mt-6 block rounded-xl border border-rose-200 py-3 text-center font-semibold text-rose-600 transition hover:bg-rose-50"
           >
-            View All Requests <ArrowRight size={18} />
+            View Request
           </Link>
         </div>
+      ))}
+    </div>
+  )}
+</section>
 
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {requests.map((request) => (
-            <div
-              key={request.name}
-              className="rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-rose-200 hover:shadow-lg"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-rose-50 text-xl font-extrabold text-rose-600">
-                  {request.group}
-                </div>
-                <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
-                  Pending
-                </span>
-              </div>
-              <h3 className="mt-5 font-bold">{request.name}</h3>
-              <p className="mt-3 flex items-center gap-2 text-sm text-slate-500">
-                <MapPin size={16} /> {request.location}
-              </p>
-              <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
-                <Clock size={16} /> {request.date}
-              </p>
-              <Link
-                href="/donation-requests"
-                className="mt-6 block rounded-xl border border-rose-200 py-3 text-center font-semibold text-rose-600 transition hover:bg-rose-50"
-              >
-                View Request
-              </Link>
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* CTA */}
       <section className="px-5 pb-20 lg:px-8">
