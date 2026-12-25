@@ -11,6 +11,9 @@ import {
   MapPin,
   CalendarDays,
   Hospital,
+  Users,
+  HandCoins,
+  RefreshCw,
 } from "lucide-react";
 
 interface DonationRequest {
@@ -26,22 +29,42 @@ interface DonationRequest {
   status: string;
 }
 
+interface VolunteerStats {
+  totalUsers: number;
+  totalRequests: number;
+  totalFunding: number;
+  totalTransactions: number;
+}
+
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+const INITIAL_STATS: VolunteerStats = {
+  totalUsers: 0,
+  totalRequests: 0,
+  totalFunding: 0,
+  totalTransactions: 0,
+};
 
 export default function VolunteerDashboard() {
   const router = useRouter();
 
   const [requests, setRequests] = useState<DonationRequest[]>([]);
+  const [stats, setStats] = useState<VolunteerStats>(INITIAL_STATS);
+
   const [loading, setLoading] = useState(true);
+  const [statsLoading, setStatsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [statsError, setStatsError] = useState("");
   const [updatingId, setUpdatingId] = useState("");
 
-  // ================= FETCH VOLUNTEER REQUESTS =================
+  // ================= FETCH VOLUNTEER DASHBOARD =================
 
   const fetchRequests = useCallback(async () => {
     setLoading(true);
+    setStatsLoading(true);
     setError("");
+    setStatsError("");
 
     try {
       // Check Better Auth session
@@ -60,7 +83,7 @@ export default function VolunteerDashboard() {
         return;
       }
 
-      // Fetch profile to verify role
+      // Fetch profile and verify role
       const profileResponse = await fetch(
         `${API_URL}/api/profile`,
         {
@@ -71,46 +94,85 @@ export default function VolunteerDashboard() {
 
       if (profileResponse.ok) {
         const profileData = await profileResponse.json();
-        const role = profileData.role || sessionData.user.role;
+
+        const role =
+          profileData.role || sessionData.user.role;
+
         if (role === "donor") {
           router.replace("/dashboard");
           return;
         }
       }
 
-      // Fetch requests using Better Auth session
-      const response = await fetch(
-        `${API_URL}/api/volunteer/requests`,
-        {
-          method: "GET",
-          credentials: "include",
-        }
-      );
+      // Fetch requests and statistics
+      const [requestsResponse, statsResponse] =
+        await Promise.all([
+          fetch(`${API_URL}/api/volunteer/requests`, {
+            method: "GET",
+            credentials: "include",
+          }),
 
-      const data = await response.json();
+          fetch(`${API_URL}/api/volunteer/stats`, {
+            method: "GET",
+            credentials: "include",
+          }),
+        ]);
 
-      if (response.status === 401) {
+      // Request response
+      const requestsData = await requestsResponse.json();
+
+      if (requestsResponse.status === 401) {
         router.replace("/login");
         return;
       }
 
-      if (!response.ok) {
+      if (!requestsResponse.ok) {
         throw new Error(
-          data.message || "Failed to fetch requests"
+          requestsData.message ||
+            "Failed to fetch donation requests."
         );
       }
 
-      setRequests(Array.isArray(data) ? data : []);
+      setRequests(
+        Array.isArray(requestsData) ? requestsData : []
+      );
+
+      // Stats response
+      const statsData = await statsResponse.json();
+
+      if (statsResponse.status === 401) {
+        router.replace("/login");
+        return;
+      }
+
+      if (!statsResponse.ok) {
+        setStatsError(
+          statsData.message ||
+            "Failed to load dashboard statistics."
+        );
+      } else {
+        setStats({
+          totalUsers: statsData.totalUsers || 0,
+          totalRequests: statsData.totalRequests || 0,
+          totalFunding: statsData.totalFunding || 0,
+          totalTransactions:
+            statsData.totalTransactions || 0,
+        });
+      }
     } catch (error) {
-      console.error("Fetch Volunteer Requests Error:", error);
+      console.error(
+        "Fetch Volunteer Dashboard Error:",
+        error
+      );
 
       setError(
         error instanceof Error
           ? error.message
-          : "Something went wrong"
+          : "Something went wrong."
       );
     } finally {
       setLoading(false);
+      setStatsLoading(false);
     }
   }, [router]);
 
@@ -143,7 +205,7 @@ export default function VolunteerDashboard() {
 
       if (!response.ok) {
         throw new Error(
-          data.message || "Status update failed"
+          data.message || "Status update failed."
         );
       }
 
@@ -160,7 +222,7 @@ export default function VolunteerDashboard() {
       alert(
         error instanceof Error
           ? error.message
-          : "Failed to update status"
+          : "Failed to update status."
       );
     } finally {
       setUpdatingId("");
@@ -172,6 +234,9 @@ export default function VolunteerDashboard() {
   return (
     <div className="min-h-screen bg-gray-50 px-4 py-10">
       <div className="mx-auto max-w-7xl">
+
+        {/* BACK TO DASHBOARD */}
+
         <Link
           href="/dashboard"
           className="mb-6 inline-flex items-center gap-2 text-sm text-gray-600 hover:text-rose-600"
@@ -180,30 +245,150 @@ export default function VolunteerDashboard() {
           Dashboard
         </Link>
 
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">
-            Volunteer Dashboard
-          </h1>
+        {/* HEADER */}
 
-          <p className="mt-2 text-gray-500">
-            Monitor blood donation requests and update their status.
-          </p>
+        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">
+              Volunteer Dashboard
+            </h1>
+
+            <p className="mt-2 text-gray-500">
+              Monitor blood donation requests and update their status.
+            </p>
+          </div>
+
+          <button
+            onClick={fetchRequests}
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-rose-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
+          >
+            <RefreshCw
+              size={17}
+              className={loading ? "animate-spin" : ""}
+            />
+            Refresh Dashboard
+          </button>
         </div>
 
-        <div className="mb-8 rounded-2xl bg-white p-6 shadow-sm">
-          <div className="flex items-center gap-3">
-            <Droplets className="text-rose-600" size={28} />
+        {/* STATISTICS CARDS */}
 
-            <div>
-              <p className="text-sm text-gray-500">
-                Total Requests
-              </p>
+        <div className="mb-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
 
-              <p className="text-3xl font-bold">
-                {requests.length}
-              </p>
+          {/* TOTAL USERS */}
+
+          <div className="rounded-2xl bg-white p-6 shadow-sm transition hover:shadow-md">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-500">
+                  Total Registered Users
+                </p>
+
+                <p className="mt-3 text-3xl font-bold text-gray-900">
+                  {statsLoading ? (
+                    <Loader2
+                      size={25}
+                      className="animate-spin text-rose-600"
+                    />
+                  ) : (
+                    stats.totalUsers.toLocaleString("en-BD")
+                  )}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-blue-100 p-4">
+                <Users
+                  size={28}
+                  className="text-blue-600"
+                />
+              </div>
             </div>
           </div>
+
+          {/* TOTAL FUNDING */}
+
+          <div className="rounded-2xl bg-white p-6 shadow-sm transition hover:shadow-md">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-500">
+                  Total Successful Funding
+                </p>
+
+                <p className="mt-3 text-3xl font-bold text-gray-900">
+                  {statsLoading ? (
+                    <Loader2
+                      size={25}
+                      className="animate-spin text-rose-600"
+                    />
+                  ) : (
+                    `৳${stats.totalFunding.toLocaleString("en-BD")}`
+                  )}
+                </p>
+
+                <p className="mt-2 text-xs text-gray-400">
+                  {stats.totalTransactions.toLocaleString("en-BD")} successful transactions
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-green-100 p-4">
+                <HandCoins
+                  size={28}
+                  className="text-green-600"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* TOTAL REQUESTS */}
+
+          <div className="rounded-2xl bg-white p-6 shadow-sm transition hover:shadow-md">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-500">
+                  Total Blood Donation Requests
+                </p>
+
+                <p className="mt-3 text-3xl font-bold text-gray-900">
+                  {statsLoading ? (
+                    <Loader2
+                      size={25}
+                      className="animate-spin text-rose-600"
+                    />
+                  ) : (
+                    stats.totalRequests.toLocaleString("en-BD")
+                  )}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-rose-100 p-4">
+                <Droplets
+                  size={28}
+                  className="text-rose-600"
+                />
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        {/* STATS ERROR */}
+
+        {statsError && (
+          <div className="mb-6 rounded-xl bg-yellow-50 p-4 text-sm text-yellow-700">
+            Statistics could not be loaded: {statsError}
+          </div>
+        )}
+
+        {/* REQUESTS HEADER */}
+
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold text-gray-900">
+            Blood Donation Requests
+          </h2>
+
+          <p className="mt-2 text-sm text-gray-500">
+            Manage requests and update donation status.
+          </p>
         </div>
 
         {/* LOADING */}
@@ -251,7 +436,7 @@ export default function VolunteerDashboard() {
             {requests.map((request) => (
               <div
                 key={request._id}
-                className="rounded-2xl bg-white p-6 shadow-sm"
+                className="rounded-2xl bg-white p-6 shadow-sm transition hover:shadow-md"
               >
                 <div className="mb-5 flex items-start justify-between">
                   <div>
@@ -271,17 +456,26 @@ export default function VolunteerDashboard() {
 
                 <div className="space-y-3 text-sm text-gray-600">
                   <p className="flex items-center gap-2">
-                    <Hospital size={18} className="text-rose-500" />
+                    <Hospital
+                      size={18}
+                      className="text-rose-500"
+                    />
                     {request.hospital}
                   </p>
 
                   <p className="flex items-center gap-2">
-                    <MapPin size={18} className="text-rose-500" />
+                    <MapPin
+                      size={18}
+                      className="text-rose-500"
+                    />
                     {request.upazila}, {request.district}
                   </p>
 
                   <p className="flex items-center gap-2">
-                    <CalendarDays size={18} className="text-rose-500" />
+                    <CalendarDays
+                      size={18}
+                      className="text-rose-500"
+                    />
                     {request.donationDate} at {request.donationTime}
                   </p>
                 </div>
@@ -295,14 +489,28 @@ export default function VolunteerDashboard() {
                     value={request.status}
                     disabled={updatingId === request._id}
                     onChange={(e) =>
-                      updateStatus(request._id, e.target.value)
+                      updateStatus(
+                        request._id,
+                        e.target.value
+                      )
                     }
                     className="w-full rounded-lg border border-gray-200 p-3 text-sm disabled:opacity-50"
                   >
-                    <option value="pending">Pending</option>
-                    <option value="inprogress">In Progress</option>
-                    <option value="completed">Completed</option>
-                    <option value="cancelled">Cancelled</option>
+                    <option value="pending">
+                      Pending
+                    </option>
+
+                    <option value="inprogress">
+                      In Progress
+                    </option>
+
+                    <option value="completed">
+                      Completed
+                    </option>
+
+                    <option value="cancelled">
+                      Cancelled
+                    </option>
                   </select>
 
                   {updatingId === request._id && (
@@ -315,6 +523,7 @@ export default function VolunteerDashboard() {
             ))}
           </div>
         )}
+
       </div>
     </div>
   );
