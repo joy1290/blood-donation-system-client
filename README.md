@@ -1,36 +1,135 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🩸 BloodBridge — Frontend
 
-## Getting Started
+BloodBridge is a modern blood donation platform that connects blood donors with people in need. This repository contains the frontend application built with Next.js, React, TypeScript, and Tailwind CSS.
 
-First, run the development server:
+## 🌐 Live Demo
+
+- **Frontend:** https://blood-donation-system-client.vercel.app
+- **Backend API:** https://blood-donation-system-server.vercel.app
+- **Backend Repository:** https://github.com/joy1290/blood-donation-system-server
+
+## ✨ Features
+
+- User registration and login
+- Donor profile management
+- Create blood donation requests
+- Browse public donation requests
+- Search donors by blood group
+- Filter donors by district and upazila
+- Manage personal blood requests
+- Track accepted donations
+- Donor dashboard
+- Volunteer dashboard
+- Admin dashboard
+- Role-based user interface
+- Funding and donation page
+- AI-powered chatbot
+- Responsive interface
+
+## 🛠️ Technology Stack
+
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- Lucide React
+- REST API
+- Vercel
+
+## 📁 Project Structure
+
+```text
+blood-donation-system-client/
+├── src/
+│   └── app/
+│       ├── dashboard/
+│       │   ├── admin/
+│       │   ├── volunteer/
+│       │   ├── create-request/
+│       │   ├── my-donations/
+│       │   ├── my-requests/
+│       │   └── profile/
+│       ├── donation-requests/
+│       ├── funding/
+│       ├── login/
+│       ├── register/
+│       ├── requests/
+│       └── search/
+├── public/
+├── package.json
+└── README.md
+```
+
+## ⚙️ Installation
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/joy1290/blood-donation-system-client.git
+cd blood-donation-system-client
+```
+
+### 2. Install Dependencies
+
+```bash
+npm install
+```
+
+### 3. Configure Environment Variables
+
+Create a `.env.local` file in the project root:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000
+```
+
+For production:
+
+```env
+NEXT_PUBLIC_API_URL=https://blood-donation-system-server.vercel.app
+```
+
+### 4. Start Development Server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+http://localhost:3000
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 5. Build for Production
 
-## Learn More
+```bash
+npm run build
+```
 
-To learn more about Next.js, take a look at the following resources:
+## 🔗 Backend Integration
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The frontend communicates with the BloodBridge backend through REST API endpoints.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Backend repository:
 
-## Deploy on Vercel
+https://github.com/joy1290/blood-donation-system-server
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 🚀 Deployment
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The frontend is deployed using Vercel.
+
+Production URL:
+
+https://blood-donation-system-client.vercel.app
+
+Configure the `NEXT_PUBLIC_API_URL` environment variable in Vercel before deployment.
+
+## 👨‍💻 Developer
+
+**Joy Gopal Dhar**
+
+- GitHub: https://github.com/joy1290
+- Portfolio: https://my-portfolio-kappa-one-68.vercel.app/
+
+## 🩸 BloodBridge
+
+Every Drop Matters. Give Blood. Give Life.
