@@ -2,6 +2,7 @@
 import { authClient } from "@/lib/auth-client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Heart, Menu, X } from "lucide-react";
 import {
   Heart,
   Search,
@@ -102,11 +103,11 @@ useEffect(() => {
     cancelled = true;
   };
 }, []);
-
+const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   return (
     <main className="min-h-screen bg-white text-slate-900">
       {/* Navbar */}
-<header className="sticky top-0 z-50 border-b border-slate-100 bg-white/95 backdrop-blur">
+<header className="relative sticky top-0 z-50 border-b border-slate-100 bg-white/95 backdrop-blur">
   <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
     {/* Logo */}
     <Link href="/" className="flex items-center gap-2">
@@ -120,6 +121,7 @@ useEffect(() => {
     </Link>
 
     {/* Navigation */}
+    
     <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
       <Link href="/" className="text-rose-600">
         Home
@@ -148,6 +150,59 @@ useEffect(() => {
         </Link>
       )}
     </nav>
+    {/* Mobile Menu Button */}
+<button
+  type="button"
+  onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+  className="flex items-center justify-center rounded-lg p-2 text-slate-700 hover:bg-slate-100 md:hidden"
+  aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+  aria-expanded={isMobileMenuOpen}
+>
+  {isMobileMenuOpen ? (
+    <X size={26} />
+  ) : (
+    <Menu size={26} />
+  )}
+</button>
+
+{/* Mobile Navigation */}
+{isMobileMenuOpen && (
+  <nav className="absolute left-0 top-full z-50 flex w-full flex-col gap-1 border-t border-slate-100 bg-white px-5 py-4 shadow-lg md:hidden">
+    <Link
+      href="/"
+      onClick={() => setIsMobileMenuOpen(false)}
+      className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
+    >
+      Home
+    </Link>
+
+    <Link
+      href="/donation-requests"
+      onClick={() => setIsMobileMenuOpen(false)}
+      className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
+    >
+      Blood Requests
+    </Link>
+
+    <Link
+      href="/search"
+      onClick={() => setIsMobileMenuOpen(false)}
+      className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
+    >
+      Find Donors
+    </Link>
+
+    {!isPending && session && (
+      <Link
+        href="/funding"
+        onClick={() => setIsMobileMenuOpen(false)}
+        className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
+      >
+        Funding
+      </Link>
+    )}
+  </nav>
+)}
 
     {/* Authentication Buttons */}
     <div className="hidden items-center gap-3 sm:flex">
