@@ -133,3 +133,4 @@ Configure the `NEXT_PUBLIC_API_URL` environment variable in Vercel before deploy
 ## 🩸 BloodBridge
 
 Every Drop Matters. Give Blood. Give Life.
+A single blood donation can help save lives.
