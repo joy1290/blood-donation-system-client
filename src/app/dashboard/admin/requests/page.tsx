@@ -41,9 +41,6 @@ interface EditForm {
   status: string;
 }
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
 const initialForm: EditForm = {
   recipientName: "",
   bloodGroup: "A+",
@@ -76,13 +73,11 @@ export default function AdminRequestsPage() {
     setError("");
 
     try {
-      const sessionResponse = await fetch(
-        `/api/auth/get-session`,
-        {
-          method: "GET",
-          credentials: "include",
-        }
-      );
+      const sessionResponse = await fetch("/api/auth/get-session", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
 
       if (!sessionResponse.ok) {
         router.replace("/login");
@@ -96,13 +91,11 @@ export default function AdminRequestsPage() {
         return;
       }
 
-      const response = await fetch(
-        `${API_URL}/api/admin/requests`,
-        {
-          method: "GET",
-          credentials: "include",
-        }
-      );
+      const response = await fetch("/api/admin/requests", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
 
       const data = await response.json();
 
@@ -165,7 +158,7 @@ export default function AdminRequestsPage() {
       setSavingEdit(true);
 
       const response = await fetch(
-        `${API_URL}/api/admin/requests/${editingRequest._id}`,
+        `/api/admin/requests/${editingRequest._id}`,
         {
           method: "PATCH",
           credentials: "include",
@@ -210,24 +203,18 @@ export default function AdminRequestsPage() {
 
   // ================= UPDATE REQUEST STATUS =================
 
-  const updateStatus = async (
-    id: string,
-    status: string
-  ) => {
+  const updateStatus = async (id: string, status: string) => {
     try {
       setUpdatingId(id);
 
-      const response = await fetch(
-        `${API_URL}/api/admin/requests/${id}`,
-        {
-          method: "PATCH",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ status }),
-        }
-      );
+      const response = await fetch(`/api/admin/requests/${id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ status }),
+      });
 
       const data = await response.json();
 
@@ -269,13 +256,10 @@ export default function AdminRequestsPage() {
     try {
       setDeletingId(id);
 
-      const response = await fetch(
-        `${API_URL}/api/admin/requests/${id}`,
-        {
-          method: "DELETE",
-          credentials: "include",
-        }
-      );
+      const response = await fetch(`/api/admin/requests/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
 
       const data = await response.json();
 
@@ -313,7 +297,6 @@ export default function AdminRequestsPage() {
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-10">
       <div className="mx-auto max-w-7xl">
-
         <Link
           href="/dashboard/admin"
           className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-rose-600"
@@ -370,8 +353,8 @@ export default function AdminRequestsPage() {
               {status === "all"
                 ? "All Requests"
                 : status === "inprogress"
-                ? "In Progress"
-                : status}
+                  ? "In Progress"
+                  : status}
             </button>
           ))}
         </div>
@@ -470,7 +453,6 @@ export default function AdminRequestsPage() {
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-end justify-between gap-3 border-t border-gray-100 pt-4">
-
                   {/* STATUS */}
 
                   <div>
@@ -537,7 +519,6 @@ export default function AdminRequestsPage() {
         {editingRequest && (
           <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
             <div className="my-auto w-full max-w-2xl rounded-2xl bg-white shadow-xl">
-
               <div className="flex items-center justify-between border-b p-5">
                 <div>
                   <h2 className="text-xl font-bold text-gray-900">
@@ -564,7 +545,6 @@ export default function AdminRequestsPage() {
                 className="space-y-4 p-5"
               >
                 <div className="grid gap-4 sm:grid-cols-2">
-
                   {/* RECIPIENT NAME */}
 
                   <div>

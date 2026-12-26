@@ -13,8 +13,6 @@ import {
   Loader2,
 } from "lucide-react";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
 export default function LoginPage() {
   const router = useRouter();
 
@@ -26,6 +24,8 @@ export default function LoginPage() {
     e: React.FormEvent<HTMLFormElement>
   ) {
     e.preventDefault();
+
+    if (loading) return;
 
     setError("");
     setLoading(true);
@@ -44,16 +44,10 @@ export default function LoginPage() {
       return;
     }
 
-    if (!API_URL) {
-      setError("API URL is not configured. Please contact support.");
-      setLoading(false);
-      return;
-    }
-
     try {
       // Step 1: Sign in using Better Auth
       const loginResponse = await fetch(
-        `/api/auth/sign-in/email`,
+        "/api/auth/sign-in/email",
         {
           method: "POST",
           headers: {
@@ -88,7 +82,7 @@ export default function LoginPage() {
 
       // Step 2: Verify the actual server-side session
       const sessionResponse = await fetch(
-        `/api/auth/get-session`,
+        "/api/auth/get-session",
         {
           method: "GET",
           credentials: "include",

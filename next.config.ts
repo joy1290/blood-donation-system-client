@@ -1,4 +1,3 @@
-
 import type { NextConfig } from "next";
 
 const BACKEND_URL =
@@ -14,6 +13,10 @@ const nextConfig: NextConfig = {
       {
         source: "/api/auth/:path*",
         destination: `${BACKEND_URL}/api/auth/:path*`,
+      },
+      {
+        source: "/api/:path*",
+        destination: `${BACKEND_URL}/api/:path*`,
       },
     ];
   },

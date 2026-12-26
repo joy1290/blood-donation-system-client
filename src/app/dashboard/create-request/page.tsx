@@ -16,9 +16,6 @@ export default function CreateRequestPage() {
   const [success, setSuccess] = useState("");
   const [today, setToday] = useState("");
 
-  const API_URL =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
   // Set today's date using local timezone
   useEffect(() => {
     const date = new Date();
@@ -37,13 +34,11 @@ export default function CreateRequestPage() {
 
     async function checkSession() {
       try {
-        const response = await fetch(
-          `/api/auth/get-session`,
-          {
-            method: "GET",
-            credentials: "include",
-          }
-        );
+        const response = await fetch("/api/auth/get-session", {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store",
+        });
 
         if (!response.ok) {
           if (!cancelled) {
@@ -79,7 +74,7 @@ export default function CreateRequestPage() {
     return () => {
       cancelled = true;
     };
-  }, [API_URL, router]);
+  }, [router]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -108,13 +103,11 @@ export default function CreateRequestPage() {
 
     try {
       // Check Better Auth session
-      const sessionResponse = await fetch(
-        `/api/auth/get-session`,
-        {
-          method: "GET",
-          credentials: "include",
-        }
-      );
+      const sessionResponse = await fetch("/api/auth/get-session", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
 
       if (!sessionResponse.ok) {
         router.replace("/login");
@@ -129,7 +122,7 @@ export default function CreateRequestPage() {
       }
 
       // Create blood donation request
-      const response = await fetch(`${API_URL}/api/requests`, {
+      const response = await fetch("/api/requests", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -176,9 +169,7 @@ export default function CreateRequestPage() {
     } catch (err) {
       console.error("Create request error:", err);
 
-      setError(
-        "Server connection failed. Please try again."
-      );
+      setError("Server connection failed. Please try again.");
     } finally {
       setLoading(false);
     }

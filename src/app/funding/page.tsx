@@ -24,10 +24,6 @@ type ApiResponse = {
   gatewayUrl?: string;
 };
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
-  "http://localhost:5000";
-
 const AMOUNT_MIN = 10;
 const AMOUNT_MAX = 50000;
 
@@ -90,7 +86,6 @@ export default function FundingPage() {
   }, []);
 
   // Load Funding History
-  // Backend permits all authenticated users
   useEffect(() => {
     if (isPending) return;
 
@@ -106,9 +101,10 @@ export default function FundingPage() {
       setHistoryMessage("");
 
       try {
-        const response = await fetch(`${API_URL}/api/funding`, {
+        const response = await fetch("/api/funding", {
           method: "GET",
           credentials: "include",
+          cache: "no-store",
           headers: {
             Accept: "application/json",
           },
@@ -118,7 +114,6 @@ export default function FundingPage() {
 
         if (cancelled) return;
 
-        // Donor or unauthorized user
         if (response.status === 403) {
           setHistoryAllowed(false);
           setFundings([]);
@@ -197,7 +192,7 @@ export default function FundingPage() {
     try {
       setPaymentLoading(true);
 
-      const response = await fetch(`${API_URL}/api/funding/init`, {
+      const response = await fetch("/api/funding/init", {
         method: "POST",
         credentials: "include",
         headers: {
@@ -246,7 +241,6 @@ export default function FundingPage() {
     window.history.replaceState({}, "", url.toString());
   };
 
-  // Authentication loading and redirect
   if (isPending || !session) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-gray-50">
@@ -262,7 +256,6 @@ export default function FundingPage() {
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-8 md:px-8">
       <div className="mx-auto max-w-7xl space-y-8">
-        {/* Page Header */}
         <header>
           <h1 className="text-3xl font-bold text-gray-900">
             BloodBridge Funding
@@ -274,7 +267,6 @@ export default function FundingPage() {
           </p>
         </header>
 
-        {/* Payment Status */}
         {paymentStatus && (
           <div
             role="status"
@@ -315,9 +307,7 @@ export default function FundingPage() {
           </div>
         )}
 
-        {/* Funding Form and Information */}
         <div className="grid gap-6 lg:grid-cols-2">
-          {/* Funding Form */}
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 className="text-xl font-semibold text-gray-900">
               Give Fund
@@ -329,7 +319,6 @@ export default function FundingPage() {
             </p>
 
             <form onSubmit={handlePayment} className="mt-6 space-y-5">
-              {/* Account Name */}
               <div>
                 <label
                   htmlFor="name"
@@ -351,7 +340,6 @@ export default function FundingPage() {
                 </p>
               </div>
 
-              {/* Amount */}
               <div>
                 <label
                   htmlFor="amount"
@@ -375,7 +363,6 @@ export default function FundingPage() {
                 />
               </div>
 
-              {/* Phone */}
               <div>
                 <label
                   htmlFor="phone"
@@ -400,7 +387,6 @@ export default function FundingPage() {
                 />
               </div>
 
-              {/* Error */}
               {error && (
                 <p
                   role="alert"
@@ -410,7 +396,6 @@ export default function FundingPage() {
                 </p>
               )}
 
-              {/* Submit */}
               <button
                 type="submit"
                 disabled={paymentLoading}
@@ -428,7 +413,6 @@ export default function FundingPage() {
             </p>
           </section>
 
-          {/* Funding Information */}
           <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 className="text-xl font-semibold text-gray-900">
               Funding Information
@@ -451,7 +435,6 @@ export default function FundingPage() {
           </section>
         </div>
 
-        {/* Funding History - All authenticated users */}
         {historyAllowed && (
           <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
             <div className="border-b border-gray-200 p-5">

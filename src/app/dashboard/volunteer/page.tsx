@@ -36,9 +36,6 @@ interface VolunteerStats {
   totalTransactions: number;
 }
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
 const INITIAL_STATS: VolunteerStats = {
   totalUsers: 0,
   totalRequests: 0,
@@ -69,10 +66,11 @@ export default function VolunteerDashboard() {
     try {
       // Check Better Auth session
       const sessionResponse = await fetch(
-        `/api/auth/get-session`,
+        "/api/auth/get-session",
         {
           method: "GET",
           credentials: "include",
+          cache: "no-store",
         }
       );
 
@@ -85,36 +83,49 @@ export default function VolunteerDashboard() {
 
       // Fetch profile and verify role
       const profileResponse = await fetch(
-        `${API_URL}/api/profile`,
+        "/api/profile",
         {
           method: "GET",
           credentials: "include",
+          cache: "no-store",
         }
       );
 
-      if (profileResponse.ok) {
+      if (profileResponse.status === 401) {
+        router.replace("/login");
+        return;
+      }
+
+      if (!profileResponse.ok) {
         const profileData = await profileResponse.json();
+        throw new Error(
+          profileData.message || "Failed to verify user role."
+        );
+      }
 
-        const role =
-          profileData.role || sessionData.user.role;
+      const profileData = await profileResponse.json();
 
-        if (role === "donor") {
-          router.replace("/dashboard");
-          return;
-        }
+      const role =
+        profileData.role || sessionData.user.role;
+
+      if (role === "donor") {
+        router.replace("/dashboard");
+        return;
       }
 
       // Fetch requests and statistics
       const [requestsResponse, statsResponse] =
         await Promise.all([
-          fetch(`${API_URL}/api/volunteer/requests`, {
+          fetch("/api/volunteer/requests", {
             method: "GET",
             credentials: "include",
+            cache: "no-store",
           }),
 
-          fetch(`${API_URL}/api/volunteer/stats`, {
+          fetch("/api/volunteer/stats", {
             method: "GET",
             credentials: "include",
+            cache: "no-store",
           }),
         ]);
 
@@ -190,7 +201,7 @@ export default function VolunteerDashboard() {
       setUpdatingId(id);
 
       const response = await fetch(
-        `${API_URL}/api/volunteer/requests/${id}`,
+        `/api/volunteer/requests/${id}`,
         {
           method: "PATCH",
           credentials: "include",
@@ -202,6 +213,11 @@ export default function VolunteerDashboard() {
       );
 
       const data = await response.json();
+
+      if (response.status === 401) {
+        router.replace("/login");
+        return;
+      }
 
       if (!response.ok) {
         throw new Error(

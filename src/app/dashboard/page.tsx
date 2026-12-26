@@ -13,8 +13,6 @@ import {
   Wallet,
 } from "lucide-react";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
 type UserData = {
   id: string;
   name: string;
@@ -42,7 +40,6 @@ export default function DashboardPage() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState("");
 
-  // Total Funding States
   const [totalFunding, setTotalFunding] = useState(0);
   const [totalTransactions, setTotalTransactions] = useState(0);
   const [fundingLoading, setFundingLoading] = useState(false);
@@ -53,23 +50,12 @@ export default function DashboardPage() {
     let mounted = true;
 
     async function loadUser() {
-      if (!API_URL) {
-        if (mounted) {
-          setError("API URL is not configured.");
-          setLoading(false);
-        }
-        return;
-      }
-
       try {
-        const response = await fetch(
-          `${API_URL}/api/users/me`,
-          {
-            method: "GET",
-            credentials: "include",
-            cache: "no-store",
-          }
-        );
+        const response = await fetch("/api/users/me", {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store",
+        });
 
         if (response.status === 401 || response.status === 403) {
           localStorage.removeItem("user");
@@ -81,9 +67,7 @@ export default function DashboardPage() {
         }
 
         if (!response.ok) {
-          throw new Error(
-            `Profile API failed: ${response.status}`
-          );
+          throw new Error(`Profile API failed: ${response.status}`);
         }
 
         const data = await response.json();
@@ -149,11 +133,6 @@ export default function DashboardPage() {
       return;
     }
 
-    if (!API_URL) {
-      setFundingError("API URL is not configured.");
-      return;
-    }
-
     let mounted = true;
 
     async function loadTotalFunding() {
@@ -161,14 +140,11 @@ export default function DashboardPage() {
       setFundingError("");
 
       try {
-        const response = await fetch(
-          `${API_URL}/api/funding/total`,
-          {
-            method: "GET",
-            credentials: "include",
-            cache: "no-store",
-          }
-        );
+        const response = await fetch("/api/funding/total", {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store",
+        });
 
         if (response.status === 401) {
           if (mounted) {
@@ -198,10 +174,7 @@ export default function DashboardPage() {
         }
 
         if (mounted) {
-          setTotalFunding(
-            Number(data.totalAmount) || 0
-          );
-
+          setTotalFunding(Number(data.totalAmount) || 0);
           setTotalTransactions(
             Number(data.totalTransactions) || 0
           );
@@ -232,21 +205,13 @@ export default function DashboardPage() {
 
   // Logout
   async function handleLogout() {
-    if (!API_URL) {
-      setError("API URL is not configured.");
-      return;
-    }
-
     setLoggingOut(true);
 
     try {
-      const response = await fetch(
-        `/api/auth/sign-out`,
-        {
-          method: "POST",
-          credentials: "include",
-        }
-      );
+      const response = await fetch("/api/auth/sign-out", {
+        method: "POST",
+        credentials: "include",
+      });
 
       if (!response.ok) {
         throw new Error(`Logout failed: ${response.status}`);
@@ -332,13 +297,12 @@ export default function DashboardPage() {
           {user.role === "volunteer"
             ? "Welcome to your BloodBridge Volunteer Dashboard."
             : user.role === "admin"
-            ? "Welcome to your BloodBridge Admin Dashboard."
-            : "Welcome to your BloodBridge Donor Dashboard."}
+              ? "Welcome to your BloodBridge Admin Dashboard."
+              : "Welcome to your BloodBridge Donor Dashboard."}
         </p>
 
         {/* Dashboard Cards */}
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-
           {/* My Profile */}
           <div className="rounded-2xl bg-white p-6 shadow-sm">
             <User className="text-rose-600" size={30} />
@@ -440,7 +404,6 @@ export default function DashboardPage() {
 
         {/* Role Based Menu */}
         <div className="mt-8 flex flex-wrap gap-4">
-
           {/* Donor Menu */}
           {user.role === "donor" && (
             <>

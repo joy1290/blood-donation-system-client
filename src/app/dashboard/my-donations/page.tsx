@@ -35,9 +35,6 @@ export default function MyDonationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const API_URL =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
   useEffect(() => {
     let cancelled = false;
 
@@ -45,10 +42,11 @@ export default function MyDonationsPage() {
       try {
         // Check Better Auth session
         const sessionResponse = await fetch(
-          `/api/auth/get-session`,
+          "/api/auth/get-session",
           {
             method: "GET",
             credentials: "include",
+            cache: "no-store",
           }
         );
 
@@ -64,12 +62,13 @@ export default function MyDonationsPage() {
           return;
         }
 
-        // Fetch accepted donations using session cookie
+        // Fetch accepted donations using same-origin API
         const response = await fetch(
-          `${API_URL}/api/requests/my-donations`,
+          "/api/requests/my-donations",
           {
             method: "GET",
             credentials: "include",
+            cache: "no-store",
             headers: {
               "Content-Type": "application/json",
             },
@@ -78,13 +77,13 @@ export default function MyDonationsPage() {
 
         const contentType = response.headers.get("content-type");
 
-if (!contentType?.includes("application/json")) {
-  throw new Error(
-    "Invalid server response. Check API URL and backend route."
-  );
-}
+        if (!contentType?.includes("application/json")) {
+          throw new Error(
+            "Invalid server response. Check API URL and backend route."
+          );
+        }
 
-const data = await response.json();
+        const data = await response.json();
 
         if (!response.ok) {
           throw new Error(
@@ -93,12 +92,11 @@ const data = await response.json();
         }
 
         if (!cancelled) {
-          // Supports both array and object API responses
           const donationList = Array.isArray(data)
             ? data
             : Array.isArray(data.donations)
-            ? data.donations
-            : [];
+              ? data.donations
+              : [];
 
           setDonations(donationList);
         }
@@ -124,12 +122,11 @@ const data = await response.json();
     return () => {
       cancelled = true;
     };
-  }, [API_URL, router]);
+  }, [router]);
 
   return (
     <main className="min-h-screen bg-rose-50/50 px-4 py-10">
       <div className="mx-auto max-w-6xl">
-
         <Link
           href="/dashboard"
           className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-rose-600"

@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -11,9 +12,6 @@ import {
   ArrowRight,
   Loader2,
 } from "lucide-react";
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const IMGBB_API_KEY = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
 
@@ -143,11 +141,12 @@ export default function RegisterPage() {
         avatar,
       };
 
-      const response = await fetch(`${API_URL}/api/register`, {
+      const response = await fetch("/api/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify(userData),
       });
 
@@ -190,7 +189,6 @@ export default function RegisterPage() {
   return (
     <main className="min-h-screen bg-rose-50/60 px-4 py-10 sm:py-16">
       <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl bg-white shadow-xl shadow-rose-100 md:grid md:grid-cols-2">
-        {/* Left Side */}
         <div className="hidden flex-col justify-between bg-rose-600 p-12 text-white md:flex">
           <Link href="/" className="flex items-center gap-3">
             <Heart size={30} fill="currentColor" />
@@ -226,7 +224,6 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        {/* Registration Form */}
         <div className="p-6 sm:p-10 lg:p-12">
           <Link
             href="/"
@@ -249,12 +246,10 @@ export default function RegisterPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-            {/* Name */}
             <div>
               <label htmlFor="name" className="mb-2 block text-sm font-semibold">
                 Full Name
               </label>
-
               <input
                 id="name"
                 name="name"
@@ -266,12 +261,10 @@ export default function RegisterPage() {
               />
             </div>
 
-            {/* Email */}
             <div>
               <label htmlFor="email" className="mb-2 block text-sm font-semibold">
                 Email Address
               </label>
-
               <input
                 id="email"
                 name="email"
@@ -283,12 +276,10 @@ export default function RegisterPage() {
               />
             </div>
 
-            {/* Avatar */}
             <div>
               <label htmlFor="avatar" className="mb-2 block text-sm font-semibold">
                 Profile Avatar
               </label>
-
               <input
                 id="avatar"
                 name="avatar"
@@ -296,21 +287,15 @@ export default function RegisterPage() {
                 accept="image/png,image/jpeg,image/webp"
                 className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-rose-50 file:px-3 file:py-2 file:font-semibold file:text-rose-600"
               />
-
               <p className="mt-2 text-xs text-slate-400">
                 Upload an optional profile image (maximum 5 MB).
               </p>
             </div>
 
-            {/* Blood Group */}
             <div>
-              <label
-                htmlFor="bloodGroup"
-                className="mb-2 block text-sm font-semibold"
-              >
+              <label htmlFor="bloodGroup" className="mb-2 block text-sm font-semibold">
                 Blood Group
               </label>
-
               <select
                 id="bloodGroup"
                 name="bloodGroup"
@@ -318,27 +303,17 @@ export default function RegisterPage() {
                 defaultValue=""
                 className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-100"
               >
-                <option value="" disabled>
-                  Select blood group
-                </option>
-
+                <option value="" disabled>Select blood group</option>
                 {bloodGroups.map((group) => (
-                  <option key={group} value={group}>
-                    {group}
-                  </option>
+                  <option key={group} value={group}>{group}</option>
                 ))}
               </select>
             </div>
 
-            {/* District */}
             <div>
-              <label
-                htmlFor="district"
-                className="mb-2 block text-sm font-semibold"
-              >
+              <label htmlFor="district" className="mb-2 block text-sm font-semibold">
                 District
               </label>
-
               <select
                 id="district"
                 name="district"
@@ -348,24 +323,16 @@ export default function RegisterPage() {
                 className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-100"
               >
                 <option value="">Select district</option>
-
                 {districts.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
+                  <option key={item} value={item}>{item}</option>
                 ))}
               </select>
             </div>
 
-            {/* Upazila */}
             <div>
-              <label
-                htmlFor="upazila"
-                className="mb-2 block text-sm font-semibold"
-              >
+              <label htmlFor="upazila" className="mb-2 block text-sm font-semibold">
                 Upazila
               </label>
-
               <input
                 id="upazila"
                 name="upazila"
@@ -376,15 +343,10 @@ export default function RegisterPage() {
               />
             </div>
 
-            {/* Password */}
             <div>
-              <label
-                htmlFor="password"
-                className="mb-2 block text-sm font-semibold"
-              >
+              <label htmlFor="password" className="mb-2 block text-sm font-semibold">
                 Password
               </label>
-
               <div className="relative">
                 <input
                   id="password"
@@ -396,7 +358,6 @@ export default function RegisterPage() {
                   required
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 pr-12 outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-100"
                 />
-
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
@@ -408,15 +369,10 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* Confirm Password */}
             <div>
-              <label
-                htmlFor="confirmPassword"
-                className="mb-2 block text-sm font-semibold"
-              >
+              <label htmlFor="confirmPassword" className="mb-2 block text-sm font-semibold">
                 Confirm Password
               </label>
-
               <div className="relative">
                 <input
                   id="confirmPassword"
@@ -428,7 +384,6 @@ export default function RegisterPage() {
                   required
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 pr-12 outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-100"
                 />
-
                 <button
                   type="button"
                   onClick={() => setShowConfirm(!showConfirm)}
@@ -440,17 +395,12 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* Error Message */}
             {error && (
-              <div
-                role="alert"
-                className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700"
-              >
+              <div role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700">
                 {error}
               </div>
             )}
 
-            {/* Submit Button */}
             <button
               type="submit"
               disabled={loading}
@@ -472,10 +422,7 @@ export default function RegisterPage() {
 
           <p className="mt-6 text-center text-sm text-slate-500">
             Already have an account?{" "}
-            <Link
-              href="/login"
-              className="font-bold text-rose-600 hover:underline"
-            >
+            <Link href="/login" className="font-bold text-rose-600 hover:underline">
               Login
             </Link>
           </p>

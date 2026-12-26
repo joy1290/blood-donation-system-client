@@ -23,9 +23,6 @@ type BloodRequest = {
 export default function MyRequestsPage() {
   const router = useRouter();
 
-  const API_URL =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
   const [requests, setRequests] = useState<BloodRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -37,10 +34,11 @@ export default function MyRequestsPage() {
       try {
         // Check Better Auth session
         const sessionResponse = await fetch(
-          `/api/auth/get-session`,
+          "/api/auth/get-session",
           {
             method: "GET",
             credentials: "include",
+            cache: "no-store",
           }
         );
 
@@ -56,12 +54,13 @@ export default function MyRequestsPage() {
           return;
         }
 
-        // Fetch current user's blood requests using session cookie
+        // Fetch current user's blood requests using same-origin API
         const response = await fetch(
-          `${API_URL}/api/requests/my-requests`,
+          "/api/requests/my-requests",
           {
             method: "GET",
             credentials: "include",
+            cache: "no-store",
           }
         );
 
@@ -80,7 +79,6 @@ export default function MyRequestsPage() {
         }
 
         if (!cancelled) {
-          // Supports either direct array or { requests: [] } response
           const requestList = Array.isArray(data)
             ? data
             : Array.isArray(data.requests)
@@ -107,7 +105,7 @@ export default function MyRequestsPage() {
     return () => {
       cancelled = true;
     };
-  }, [API_URL, router]);
+  }, [router]);
 
   return (
     <main className="min-h-screen bg-rose-50/60 px-4 py-10">

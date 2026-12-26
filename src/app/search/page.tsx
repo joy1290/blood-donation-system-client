@@ -35,10 +35,6 @@ type SearchFilters = {
   upazila: string;
 };
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL || ""
-).trim().replace(/\/+$/, "");
-
 const bloodGroups = [
   "A+",
   "A-",
@@ -64,12 +60,6 @@ export default function DonorSearchPage() {
       setError("");
 
       try {
-        if (!API_URL) {
-          throw new Error(
-            "API URL missing. Set NEXT_PUBLIC_API_URL in environment variables."
-          );
-        }
-
         const params = new URLSearchParams();
 
         if (filters.bloodGroup) {
@@ -86,9 +76,7 @@ export default function DonorSearchPage() {
 
         const query = params.toString();
 
-        const url = `${API_URL}/api/donors${
-          query ? `?${query}` : ""
-        }`;
+        const url = `/api/donors${query ? `?${query}` : ""}`;
 
         console.log("Donor API Request:", url);
 

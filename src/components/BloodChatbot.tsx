@@ -32,9 +32,6 @@ export default function BloodChatbot() {
 
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const API =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
   useEffect(() => {
     bottomRef.current?.scrollIntoView({
       behavior: "smooth",
@@ -60,11 +57,12 @@ export default function BloodChatbot() {
     }, 90000);
 
     try {
-      const res = await fetch(`${API}/api/chatbot`, {
+      const res = await fetch("/api/chatbot", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify({ message: text }),
         signal: controller.signal,
       });

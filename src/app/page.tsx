@@ -1,3 +1,4 @@
+
 "use client";
 
 import { authClient } from "@/lib/auth-client";
@@ -57,230 +58,215 @@ type BloodRequest = {
   status: string;
 };
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
 export default function Home() {
   const { data: session, isPending } = authClient.useSession();
 
   const [requests, setRequests] = useState<BloodRequest[]>([]);
-const [requestsLoading, setRequestsLoading] = useState(true);
-const [requestsError, setRequestsError] = useState("");
+  const [requestsLoading, setRequestsLoading] = useState(true);
+  const [requestsError, setRequestsError] = useState("");
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-useEffect(() => {
-  let cancelled = false;
+  useEffect(() => {
+    let cancelled = false;
 
-  async function fetchRecentRequests() {
-    try {
-      const response = await fetch(`${API_URL}/api/requests`);
-      const data = await response.json();
+    async function fetchRecentRequests() {
+      try {
+        const response = await fetch("/api/requests", {
+          cache: "no-store",
+        });
 
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Failed to load recent blood requests"
-        );
-      }
+        const data = await response.json();
 
-      if (!cancelled) {
-        const requestList = Array.isArray(data) ? data : [];
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Failed to load recent blood requests"
+          );
+        }
 
-        setRequests(requestList.slice(0, 3));
-      }
-    } catch (error) {
-      console.error("Recent Requests Error:", error);
+        if (!cancelled) {
+          const requestList = Array.isArray(data) ? data : [];
+          setRequests(requestList.slice(0, 3));
+        }
+      } catch (error) {
+        console.error("Recent Requests Error:", error);
 
-      if (!cancelled) {
-        setRequestsError("Unable to load recent blood requests.");
-      }
-    } finally {
-      if (!cancelled) {
-        setRequestsLoading(false);
+        if (!cancelled) {
+          setRequestsError("Unable to load recent blood requests.");
+        }
+      } finally {
+        if (!cancelled) {
+          setRequestsLoading(false);
+        }
       }
     }
-  }
 
-  fetchRecentRequests();
+    fetchRecentRequests();
 
-  return () => {
-    cancelled = true;
-  };
-}, []);
-const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <main className="min-h-screen bg-white text-slate-900">
-     
-{/* Navbar */}
-<header className="sticky top-0 z-50 border-b border-slate-100 bg-white/95 backdrop-blur">
-  <div className="relative mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
-
-    {/* Logo */}
-    <Link
-      href="/"
-      className="flex items-center gap-2"
-      onClick={() => setIsMobileMenuOpen(false)}
-    >
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-600 text-white">
-        <Heart fill="currentColor" size={22} />
-      </div>
-
-      <span className="text-xl font-extrabold tracking-tight">
-        Blood<span className="text-rose-600">Bridge</span>
-      </span>
-    </Link>
-
-    {/* Desktop Navigation */}
-    <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
-      <Link href="/" className="text-rose-600">
-        Home
-      </Link>
-
-      <Link
-        href="/donation-requests"
-        className="transition hover:text-rose-600"
-      >
-        Blood Requests
-      </Link>
-
-      <Link
-        href="/search"
-        className="transition hover:text-rose-600"
-      >
-        Find Donors
-      </Link>
-
-      {!isPending && session && (
-        <Link
-          href="/funding"
-          className="transition hover:text-rose-600"
-        >
-          Funding
-        </Link>
-      )}
-    </nav>
-
-    {/* Desktop Authentication Buttons */}
-    <div className="hidden items-center gap-3 md:flex">
-      {!isPending && !session && (
-        <>
+      {/* Navbar */}
+      <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/95 backdrop-blur">
+        <div className="relative mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
           <Link
-            href="/login"
-            className="rounded-lg px-4 py-2.5 text-sm font-semibold transition hover:bg-slate-100"
+            href="/"
+            className="flex items-center gap-2"
+            onClick={() => setIsMobileMenuOpen(false)}
           >
-            Login
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-600 text-white">
+              <Heart fill="currentColor" size={22} />
+            </div>
+
+            <span className="text-xl font-extrabold tracking-tight">
+              Blood<span className="text-rose-600">Bridge</span>
+            </span>
           </Link>
 
-          <Link
-            href="/register"
-            className="rounded-lg bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700"
+          <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
+            <Link href="/" className="text-rose-600">
+              Home
+            </Link>
+
+            <Link
+              href="/donation-requests"
+              className="transition hover:text-rose-600"
+            >
+              Blood Requests
+            </Link>
+
+            <Link
+              href="/search"
+              className="transition hover:text-rose-600"
+            >
+              Find Donors
+            </Link>
+
+            {!isPending && session && (
+              <Link
+                href="/funding"
+                className="transition hover:text-rose-600"
+              >
+                Funding
+              </Link>
+            )}
+          </nav>
+
+          <div className="hidden items-center gap-3 md:flex">
+            {!isPending && !session && (
+              <>
+                <Link
+                  href="/login"
+                  className="rounded-lg px-4 py-2.5 text-sm font-semibold transition hover:bg-slate-100"
+                >
+                  Login
+                </Link>
+
+                <Link
+                  href="/register"
+                  className="rounded-lg bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700"
+                >
+                  Join as Donor
+                </Link>
+              </>
+            )}
+
+            {!isPending && session && (
+              <Link
+                href="/dashboard"
+                className="rounded-lg bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700"
+              >
+                Dashboard
+              </Link>
+            )}
+
+            {isPending && (
+              <div className="h-10 w-24 animate-pulse rounded-lg bg-slate-100" />
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+            className="flex items-center justify-center rounded-lg p-2 text-slate-700 hover:bg-slate-100 md:hidden"
+            aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={isMobileMenuOpen}
           >
-            Join as Donor
-          </Link>
-        </>
-      )}
+            {isMobileMenuOpen ? <X size={26} /> : <Menu size={26} />}
+          </button>
 
-      {!isPending && session && (
-        <Link
-          href="/dashboard"
-          className="rounded-lg bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700"
-        >
-          Dashboard
-        </Link>
-      )}
+          {isMobileMenuOpen && (
+            <nav className="absolute left-0 top-full z-50 flex w-full flex-col gap-1 border-t border-slate-100 bg-white px-5 py-4 shadow-lg md:hidden">
+              <Link
+                href="/"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
+              >
+                Home
+              </Link>
 
-      {isPending && (
-        <div className="h-10 w-24 animate-pulse rounded-lg bg-slate-100" />
-      )}
-    </div>
+              <Link
+                href="/donation-requests"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
+              >
+                Blood Requests
+              </Link>
 
-    {/* Mobile Menu Button */}
-    <button
-      type="button"
-      onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-      className="flex items-center justify-center rounded-lg p-2 text-slate-700 hover:bg-slate-100 md:hidden"
-      aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-      aria-expanded={isMobileMenuOpen}
-    >
-      {isMobileMenuOpen ? (
-        <X size={26} />
-      ) : (
-        <Menu size={26} />
-      )}
-    </button>
+              <Link
+                href="/search"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
+              >
+                Find Donors
+              </Link>
 
-    {/* Mobile Navigation */}
-    {isMobileMenuOpen && (
-      <nav className="absolute left-0 top-full z-50 flex w-full flex-col gap-1 border-t border-slate-100 bg-white px-5 py-4 shadow-lg md:hidden">
+              {!isPending && session && (
+                <>
+                  <Link
+                    href="/funding"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    Funding
+                  </Link>
 
-        <Link
-          href="/"
-          onClick={() => setIsMobileMenuOpen(false)}
-          className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
-        >
-          Home
-        </Link>
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    Dashboard
+                  </Link>
+                </>
+              )}
 
-        <Link
-          href="/donation-requests"
-          onClick={() => setIsMobileMenuOpen(false)}
-          className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
-        >
-          Blood Requests
-        </Link>
+              {!isPending && !session && (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    Login
+                  </Link>
 
-        <Link
-          href="/search"
-          onClick={() => setIsMobileMenuOpen(false)}
-          className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
-        >
-          Find Donors
-        </Link>
-
-        {!isPending && session && (
-          <>
-            <Link
-              href="/funding"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
-            >
-              Funding
-            </Link>
-
-            <Link
-              href="/dashboard"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
-            >
-              Dashboard
-            </Link>
-          </>
-        )}
-
-        {!isPending && !session && (
-          <>
-            <Link
-              href="/login"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="rounded-lg px-4 py-3 font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-600"
-            >
-              Login
-            </Link>
-
-            <Link
-              href="/register"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="rounded-lg bg-rose-600 px-4 py-3 font-semibold text-white hover:bg-rose-700"
-            >
-              Join as Donor
-            </Link>
-          </>
-        )}
-
-      </nav>
-    )}
-
-  </div>
-</header>
-
+                  <Link
+                    href="/register"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="rounded-lg bg-rose-600 px-4 py-3 font-semibold text-white hover:bg-rose-700"
+                  >
+                    Join as Donor
+                  </Link>
+                </>
+              )}
+            </nav>
+          )}
+        </div>
+      </header>
 
       {/* Hero */}
       <section className="relative overflow-hidden bg-rose-50">
@@ -344,7 +330,11 @@ const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
               </div>
 
               <div className="my-7 rounded-2xl bg-rose-50 p-6 text-center">
-                <Droplet className="mx-auto text-rose-600" size={55} fill="currentColor" />
+                <Droplet
+                  className="mx-auto text-rose-600"
+                  size={55}
+                  fill="currentColor"
+                />
                 <p className="mt-4 text-lg font-bold text-slate-800">
                   One Donation. Many Possibilities.
                 </p>
@@ -360,7 +350,9 @@ const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
                   </div>
                   <div>
                     <p className="font-semibold">Connect with Donors</p>
-                    <p className="text-sm text-slate-500">Search across Bangladesh</p>
+                    <p className="text-sm text-slate-500">
+                      Search across Bangladesh
+                    </p>
                   </div>
                 </div>
 
@@ -370,7 +362,9 @@ const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
                   </div>
                   <div>
                     <p className="font-semibold">Respond to Blood Requests</p>
-                    <p className="text-sm text-slate-500">Help people when they need it</p>
+                    <p className="text-sm text-slate-500">
+                      Help people when they need it
+                    </p>
                   </div>
                 </div>
               </div>
@@ -439,105 +433,103 @@ const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
         </div>
       </section>
 
-      
-{/* Recent Requests */}
-<section className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
-  <div className="flex flex-wrap items-end justify-between gap-5">
-    <div>
-      <span className="text-sm font-bold uppercase tracking-widest text-rose-600">
-        Help Someone Today
-      </span>
-
-      <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">
-        Recent Blood Requests
-      </h2>
-
-      <p className="mt-3 text-slate-500">
-        People in need of blood are waiting for your support.
-      </p>
-    </div>
-
-    <Link
-      href="/donation-requests"
-      className="inline-flex items-center gap-2 font-semibold text-rose-600 hover:text-rose-700"
-    >
-      View All Requests <ArrowRight size={18} />
-    </Link>
-  </div>
-
-  {requestsLoading && (
-    <div className="mt-10 flex justify-center">
-      <Clock className="animate-spin text-rose-600" size={30} />
-    </div>
-  )}
-
-  {!requestsLoading && requestsError && (
-    <div className="mt-10 rounded-xl bg-rose-50 p-5 text-center text-rose-700">
-      {requestsError}
-    </div>
-  )}
-
-  {!requestsLoading && !requestsError && requests.length === 0 && (
-    <div className="mt-10 rounded-2xl bg-slate-50 p-8 text-center">
-      <Heart className="mx-auto text-rose-500" size={35} />
-
-      <h3 className="mt-4 font-bold text-slate-800">
-        No Recent Blood Requests
-      </h3>
-
-      <p className="mt-2 text-sm text-slate-500">
-        New blood requests will appear here.
-      </p>
-    </div>
-  )}
-
-  {!requestsLoading && !requestsError && requests.length > 0 && (
-    <div className="mt-10 grid gap-5 md:grid-cols-3">
-      {requests.map((request) => (
-        <div
-          key={request._id}
-          className="rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-rose-200 hover:shadow-lg"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-rose-50 text-xl font-extrabold text-rose-600">
-              {request.bloodGroup}
-            </div>
-
-            <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold capitalize text-amber-700">
-              {request.status}
+      {/* Recent Requests */}
+      <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div>
+            <span className="text-sm font-bold uppercase tracking-widest text-rose-600">
+              Help Someone Today
             </span>
+
+            <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">
+              Recent Blood Requests
+            </h2>
+
+            <p className="mt-3 text-slate-500">
+              People in need of blood are waiting for your support.
+            </p>
           </div>
-
-          <h3 className="mt-5 font-bold text-slate-800">
-            {request.recipientName}
-          </h3>
-
-          <p className="mt-2 text-sm text-slate-500">
-            {request.hospital}
-          </p>
-
-          <p className="mt-3 flex items-center gap-2 text-sm text-slate-500">
-            <MapPin size={16} />
-            {request.upazila}, {request.district}
-          </p>
-
-          <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
-            <Clock size={16} />
-            {request.donationDate} at {request.donationTime}
-          </p>
 
           <Link
             href="/donation-requests"
-            className="mt-6 block rounded-xl border border-rose-200 py-3 text-center font-semibold text-rose-600 transition hover:bg-rose-50"
+            className="inline-flex items-center gap-2 font-semibold text-rose-600 hover:text-rose-700"
           >
-            View Request
+            View All Requests <ArrowRight size={18} />
           </Link>
         </div>
-      ))}
-    </div>
-  )}
-</section>
 
+        {requestsLoading && (
+          <div className="mt-10 flex justify-center">
+            <Clock className="animate-spin text-rose-600" size={30} />
+          </div>
+        )}
+
+        {!requestsLoading && requestsError && (
+          <div className="mt-10 rounded-xl bg-rose-50 p-5 text-center text-rose-700">
+            {requestsError}
+          </div>
+        )}
+
+        {!requestsLoading && !requestsError && requests.length === 0 && (
+          <div className="mt-10 rounded-2xl bg-slate-50 p-8 text-center">
+            <Heart className="mx-auto text-rose-500" size={35} />
+
+            <h3 className="mt-4 font-bold text-slate-800">
+              No Recent Blood Requests
+            </h3>
+
+            <p className="mt-2 text-sm text-slate-500">
+              New blood requests will appear here.
+            </p>
+          </div>
+        )}
+
+        {!requestsLoading && !requestsError && requests.length > 0 && (
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {requests.map((request) => (
+              <div
+                key={request._id}
+                className="rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-rose-200 hover:shadow-lg"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-rose-50 text-xl font-extrabold text-rose-600">
+                    {request.bloodGroup}
+                  </div>
+
+                  <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold capitalize text-amber-700">
+                    {request.status}
+                  </span>
+                </div>
+
+                <h3 className="mt-5 font-bold text-slate-800">
+                  {request.recipientName}
+                </h3>
+
+                <p className="mt-2 text-sm text-slate-500">
+                  {request.hospital}
+                </p>
+
+                <p className="mt-3 flex items-center gap-2 text-sm text-slate-500">
+                  <MapPin size={16} />
+                  {request.upazila}, {request.district}
+                </p>
+
+                <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
+                  <Clock size={16} />
+                  {request.donationDate} at {request.donationTime}
+                </p>
+
+                <Link
+                  href="/donation-requests"
+                  className="mt-6 block rounded-xl border border-rose-200 py-3 text-center font-semibold text-rose-600 transition hover:bg-rose-50"
+                >
+                  View Request
+                </Link>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* CTA */}
       <section className="px-5 pb-20 lg:px-8">

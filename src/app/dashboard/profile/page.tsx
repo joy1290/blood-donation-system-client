@@ -5,9 +5,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
 interface ProfileForm {
   name: string;
   bloodGroup: string;
@@ -35,10 +32,11 @@ export default function ProfilePage() {
       try {
         // Check Better Auth session
         const sessionResponse = await fetch(
-          `/api/auth/get-session`,
+          "/api/auth/get-session",
           {
             method: "GET",
             credentials: "include",
+            cache: "no-store",
           }
         );
 
@@ -49,12 +47,13 @@ export default function ProfilePage() {
           return;
         }
 
-        // Fetch user profile using Better Auth cookie
+        // Fetch user profile using same-origin API
         const response = await fetch(
-          `${API_URL}/api/profile`,
+          "/api/profile",
           {
             method: "GET",
             credentials: "include",
+            cache: "no-store",
           }
         );
 
@@ -115,7 +114,7 @@ export default function ProfilePage() {
 
     try {
       const response = await fetch(
-        `${API_URL}/api/profile`,
+        "/api/profile",
         {
           method: "PATCH",
           credentials: "include",

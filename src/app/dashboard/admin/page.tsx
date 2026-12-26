@@ -14,8 +14,6 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
 interface User {
   _id: string;
   name?: string;
@@ -54,21 +52,15 @@ export default function AdminDashboard() {
 
   const fetchDashboard = async () => {
     try {
-      if (!API_URL) {
-        throw new Error("API URL is not configured.");
-      }
-
       setLoading(true);
       setError("");
 
       // Verify login session
-      const sessionResponse = await fetch(
-        `/api/auth/get-session`,
-        {
-          credentials: "include",
-          cache: "no-store",
-        }
-      );
+      const sessionResponse = await fetch("/api/auth/get-session", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
 
       if (!sessionResponse.ok) {
         window.location.replace("/login");
@@ -83,13 +75,11 @@ export default function AdminDashboard() {
       }
 
       // Fetch all users
-      const usersResponse = await fetch(
-        `${API_URL}/api/admin/users`,
-        {
-          credentials: "include",
-          cache: "no-store",
-        }
-      );
+      const usersResponse = await fetch("/api/admin/users", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
 
       if (usersResponse.status === 401) {
         window.location.replace("/login");
@@ -119,8 +109,9 @@ export default function AdminDashboard() {
 
       // Fetch all donation requests
       const requestsResponse = await fetch(
-        `${API_URL}/api/admin/requests`,
+        "/api/admin/requests",
         {
+          method: "GET",
           credentials: "include",
           cache: "no-store",
         }
@@ -138,8 +129,9 @@ export default function AdminDashboard() {
 
       // Fetch successful funding total
       const fundingResponse = await fetch(
-        `${API_URL}/api/funding/total`,
+        "/api/funding/total",
         {
+          method: "GET",
           credentials: "include",
           cache: "no-store",
         }
@@ -177,14 +169,10 @@ export default function AdminDashboard() {
     value: string
   ) => {
     try {
-      if (!API_URL) {
-        throw new Error("API URL is not configured.");
-      }
-
       setUpdatingUser(id);
 
       const response = await fetch(
-        `${API_URL}/api/admin/users/${id}`,
+        `/api/admin/users/${id}`,
         {
           method: "PATCH",
           credentials: "include",

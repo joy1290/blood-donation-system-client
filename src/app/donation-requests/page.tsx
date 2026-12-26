@@ -30,9 +30,6 @@ type BloodRequest = {
   donorId?: string;
 };
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
 export default function PublicRequestsPage() {
   const router = useRouter();
 
@@ -66,7 +63,10 @@ export default function PublicRequestsPage() {
       }
 
       const response = await fetch(
-        `${API_URL}/api/requests?${params.toString()}`
+        `/api/requests?${params.toString()}`,
+        {
+          cache: "no-store",
+        }
       );
 
       const data = await response.json();
@@ -97,10 +97,11 @@ export default function PublicRequestsPage() {
     try {
       // Check Better Auth session
       const sessionResponse = await fetch(
-        `/api/auth/get-session`,
+        "/api/auth/get-session",
         {
           method: "GET",
           credentials: "include",
+          cache: "no-store",
         }
       );
 
@@ -121,9 +122,9 @@ export default function PublicRequestsPage() {
 
       setDonatingId(requestId);
 
-      // Accept request using Better Auth cookie
+      // Accept request using same-origin API
       const response = await fetch(
-        `${API_URL}/api/requests/${requestId}/donate`,
+        `/api/requests/${requestId}/donate`,
         {
           method: "POST",
           credentials: "include",
