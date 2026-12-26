@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -15,6 +14,8 @@ import {
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+const IMGBB_API_KEY = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
 
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
@@ -42,6 +43,31 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [district, setDistrict] = useState("");
 
+  async function uploadAvatar(file: File): Promise<string> {
+    if (!IMGBB_API_KEY) {
+      throw new Error("Image upload API key is missing.");
+    }
+
+    const formData = new FormData();
+    formData.append("image", file);
+
+    const response = await fetch(
+      `https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`,
+      {
+        method: "POST",
+        body: formData,
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error("Avatar upload failed. Please try again.");
+    }
+
+    return result.data.url;
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -60,9 +86,9 @@ export default function RegisterPage() {
     const selectedDistrict = String(data.get("district") || "");
     const upazila = String(data.get("upazila") || "").trim();
     const password = String(data.get("password") || "");
-    const confirmPassword = String(
-      data.get("confirmPassword") || ""
-    );
+    const confirmPassword = String(data.get("confirmPassword") || "");
+
+    const avatarFile = data.get("avatar");
 
     if (
       !name ||
@@ -86,31 +112,46 @@ export default function RegisterPage() {
       return;
     }
 
-    const userData = {
-      name,
-      email,
-      bloodGroup,
-      district: selectedDistrict,
-      upazila,
-      password,
-    };
+    if (avatarFile instanceof File && avatarFile.size > 0) {
+      if (!avatarFile.type.startsWith("image/")) {
+        setError("Please select a valid image file.");
+        return;
+      }
+
+      if (avatarFile.size > 5 * 1024 * 1024) {
+        setError("Avatar image must be smaller than 5 MB.");
+        return;
+      }
+    }
 
     try {
       setLoading(true);
 
-      console.log("Register API URL:", `${API_URL}/api/auth/register`);
-const response = await fetch(`${API_URL}/api/register`, {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify(userData),
-});
+      let avatar = "";
+
+      if (avatarFile instanceof File && avatarFile.size > 0) {
+        avatar = await uploadAvatar(avatarFile);
+      }
+
+      const userData = {
+        name,
+        email,
+        bloodGroup,
+        district: selectedDistrict,
+        upazila,
+        password,
+        avatar,
+      };
+
+      const response = await fetch(`${API_URL}/api/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(userData),
+      });
 
       const responseText = await response.text();
-
-      console.log("Register status:", response.status);
-      console.log("Register response:", responseText);
 
       let result: {
         success?: boolean;
@@ -149,14 +190,11 @@ const response = await fetch(`${API_URL}/api/register`, {
   return (
     <main className="min-h-screen bg-rose-50/60 px-4 py-10 sm:py-16">
       <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl bg-white shadow-xl shadow-rose-100 md:grid md:grid-cols-2">
-
         {/* Left Side */}
         <div className="hidden flex-col justify-between bg-rose-600 p-12 text-white md:flex">
           <Link href="/" className="flex items-center gap-3">
             <Heart size={30} fill="currentColor" />
-            <span className="text-2xl font-extrabold">
-              BloodBridge
-            </span>
+            <span className="text-2xl font-extrabold">BloodBridge</span>
           </Link>
 
           <div>
@@ -172,11 +210,9 @@ const response = await fetch(`${API_URL}/api/register`, {
             </p>
 
             <div className="mt-10 rounded-2xl bg-white/10 p-6">
-              <Heart size={35} fill="currentColor" />
+              <Heart size={24} fill="currentColor" />
 
-              <p className="mt-4 text-xl font-bold">
-                Every Drop Matters
-              </p>
+              <p className="mt-4 text-xl font-bold">Every Drop Matters</p>
 
               <p className="mt-2 text-sm leading-6 text-rose-100">
                 Your generosity can make a meaningful difference
@@ -205,9 +241,7 @@ const response = await fetch(`${API_URL}/api/register`, {
               <UserPlus size={25} />
             </div>
 
-            <h2 className="mt-5 text-3xl font-extrabold">
-              Create Account
-            </h2>
+            <h2 className="mt-5 text-3xl font-extrabold">Create Account</h2>
 
             <p className="mt-2 text-sm text-slate-500">
               Join our community and become a blood donor.
@@ -215,13 +249,9 @@ const response = await fetch(`${API_URL}/api/register`, {
           </div>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-
             {/* Name */}
             <div>
-              <label
-                htmlFor="name"
-                className="mb-2 block text-sm font-semibold"
-              >
+              <label htmlFor="name" className="mb-2 block text-sm font-semibold">
                 Full Name
               </label>
 
@@ -238,10 +268,7 @@ const response = await fetch(`${API_URL}/api/register`, {
 
             {/* Email */}
             <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-sm font-semibold"
-              >
+              <label htmlFor="email" className="mb-2 block text-sm font-semibold">
                 Email Address
               </label>
 
@@ -258,10 +285,7 @@ const response = await fetch(`${API_URL}/api/register`, {
 
             {/* Avatar */}
             <div>
-              <label
-                htmlFor="avatar"
-                className="mb-2 block text-sm font-semibold"
-              >
+              <label htmlFor="avatar" className="mb-2 block text-sm font-semibold">
                 Profile Avatar
               </label>
 
@@ -274,8 +298,7 @@ const response = await fetch(`${API_URL}/api/register`, {
               />
 
               <p className="mt-2 text-xs text-slate-400">
-                Avatar upload will be added with ImageBB integration.
-                This field is optional for now.
+                Upload an optional profile image (maximum 5 MB).
               </p>
             </div>
 
@@ -380,11 +403,7 @@ const response = await fetch(`${API_URL}/api/register`, {
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
                   aria-label="Toggle password visibility"
                 >
-                  {showPassword ? (
-                    <EyeOff size={20} />
-                  ) : (
-                    <Eye size={20} />
-                  )}
+                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
               </div>
             </div>
@@ -416,11 +435,7 @@ const response = await fetch(`${API_URL}/api/register`, {
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400"
                   aria-label="Toggle confirm password visibility"
                 >
-                  {showConfirm ? (
-                    <EyeOff size={20} />
-                  ) : (
-                    <Eye size={20} />
-                  )}
+                  {showConfirm ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
               </div>
             </div>

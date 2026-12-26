@@ -90,7 +90,7 @@ export default function FundingPage() {
   }, []);
 
   // Load Funding History
-  // Backend permits only Admin and Volunteer
+  // Backend permits all authenticated users
   useEffect(() => {
     if (isPending) return;
 
@@ -451,7 +451,7 @@ export default function FundingPage() {
           </section>
         </div>
 
-        {/* Funding History - Admin and Volunteer only */}
+        {/* Funding History - All authenticated users */}
         {historyAllowed && (
           <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
             <div className="border-b border-gray-200 p-5">
