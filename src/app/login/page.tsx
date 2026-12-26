@@ -53,7 +53,7 @@ export default function LoginPage() {
     try {
       // Step 1: Sign in using Better Auth
       const loginResponse = await fetch(
-        `${API_URL}/api/auth/sign-in/email`,
+        `/api/auth/sign-in/email`,
         {
           method: "POST",
           headers: {
@@ -88,7 +88,7 @@ export default function LoginPage() {
 
       // Step 2: Verify the actual server-side session
       const sessionResponse = await fetch(
-        `${API_URL}/api/auth/get-session`,
+        `/api/auth/get-session`,
         {
           method: "GET",
           credentials: "include",

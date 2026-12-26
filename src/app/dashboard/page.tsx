@@ -241,7 +241,7 @@ export default function DashboardPage() {
 
     try {
       const response = await fetch(
-        `${API_URL}/api/auth/sign-out`,
+        `/api/auth/sign-out`,
         {
           method: "POST",
           credentials: "include",

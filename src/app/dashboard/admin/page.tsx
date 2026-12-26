@@ -63,7 +63,7 @@ export default function AdminDashboard() {
 
       // Verify login session
       const sessionResponse = await fetch(
-        `${API_URL}/api/auth/get-session`,
+        `/api/auth/get-session`,
         {
           credentials: "include",
           cache: "no-store",

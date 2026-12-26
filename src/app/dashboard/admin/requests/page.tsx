@@ -77,7 +77,7 @@ export default function AdminRequestsPage() {
 
     try {
       const sessionResponse = await fetch(
-        `${API_URL}/api/auth/get-session`,
+        `/api/auth/get-session`,
         {
           method: "GET",
           credentials: "include",

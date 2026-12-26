@@ -97,7 +97,7 @@ export default function PublicRequestsPage() {
     try {
       // Check Better Auth session
       const sessionResponse = await fetch(
-        `${API_URL}/api/auth/get-session`,
+        `/api/auth/get-session`,
         {
           method: "GET",
           credentials: "include",
